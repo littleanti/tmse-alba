@@ -223,6 +223,29 @@ model Job {
   @@map("job")
 }
 
+/// 음성 의도 분류 (M3 소유, 03_IMPL §M3.2) — 시니어 음성 접수 1건.
+/// raw_text 는 온디바이스 STT 결과 텍스트이며 오디오 원본이 아니다(TRD §9.1 음성 원본 비저장).
+/// 오디오 원본은 어떤 컬럼에도 저장하지 않으며, 품질개선 동의 시에만 audio_stored=TRUE 로 표시하고
+/// 별도 오브젝트 스토리지 키를 audio_ref 에 둔다. DB 없는 환경 대응으로 슬롯/분류/신뢰도는
+/// 순수 함수(nlu/*)로 분리되어 Prisma 없이 단위 테스트한다.
+model VoiceIntent {
+  id                 String   @id @default(uuid()) @db.Uuid
+  userId             String   @map("user_id") @db.Uuid // M1 users.id 참조
+  rawText            String   @map("raw_text") // STT 결과 텍스트(음성 원본 아님)
+  intentType         String   @default("job_search") @map("intent_type") @db.VarChar(32) // job_search|check_schedule|check_payout|unknown
+  extractedSlotsJson Json     @default("{}") @map("extracted_slots_json") // M3.3 ExtractedSlots
+  confidence         Decimal  @default(0.0) @db.Decimal(4, 3) // 0.000~1.000
+  needsConfirmation  Boolean  @default(false) @map("needs_confirmation")
+  nluProvider        String   @default("rule_based") @map("nlu_provider") @db.VarChar(32) // rule_based|cloud
+  audioStored        Boolean  @default(false) @map("audio_stored") // 품질개선 동의 시에만 TRUE
+  audioRef           String?  @map("audio_ref") // 동의 저장 시 오브젝트 스토리지 키, 기본 NULL
+  createdAt          DateTime @default(now()) @map("created_at")
+
+  @@index([userId, createdAt(sort: Desc)])
+  @@index([needsConfirmation])
+  @@map("voice_intent")
+}
+
 /// 감사 이벤트 (M9 에서 전 구간 확장, M1 은 인증·프로필·계좌 이벤트만 기록).
 /// payload 는 PII 마스킹/해시 후 저장한다(평문 PII 비저장).
 model AuditEvent {

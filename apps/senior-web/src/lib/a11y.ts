@@ -54,7 +54,7 @@ export function restoreA11y(): void {
 
 /* ───────────────────────────── TTS (speechSynthesis) ─────────────────── */
 
-/** 음성 안내 — TTS on 일 때만. 미지원 브라우저는 무시. */
+/** 음성 안내 — TTS on 일 때만. 미지원 브라우저는 무시. 시니어 배려로 느린 발화. */
 export function speak(text: string, enabled: boolean): void {
   if (!enabled) return;
   if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
@@ -62,9 +62,45 @@ export function speak(text: string, enabled: boolean): void {
     window.speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(text);
     u.lang = 'ko-KR';
-    u.rate = 0.95;
+    u.rate = 0.9; // 느린 발화(시니어 가독성)
     window.speechSynthesis.speak(u);
   } catch {
     /* TTS 실패는 조용히 무시(핵심 기능 아님) */
+  }
+}
+
+/** 진행 중인 TTS 를 멈춘다(새 녹음 시작 등). */
+export function stopSpeaking(): void {
+  if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+  try {
+    window.speechSynthesis.cancel();
+  } catch {
+    /* noop */
+  }
+}
+
+/* ───────────────────────────── 햅틱 (navigator.vibrate) ──────────────── */
+
+/** 미리 정의한 햅틱 패턴(녹음 시작/선택 확정/오류 구분, 03_IMPL §M3.9). */
+export const HAPTIC = {
+  /** 녹음 시작 — 길게 한 번(LONG_PRESS 상당). */
+  recordStart: 60,
+  /** 선택/확정 — 짧게 한 번. */
+  select: 25,
+  /** 성공 확정 — 짧게 두 번. */
+  success: [20, 40, 20] as number[],
+  /** 오류 — 길게 두 번. */
+  error: [80, 50, 80] as number[],
+} as const;
+
+/** 햅틱 피드백 — 미지원 브라우저(navigator.vibrate 없음)는 조용히 무시. */
+export function vibrate(pattern: number | number[]): void {
+  if (typeof navigator === 'undefined' || typeof navigator.vibrate !== 'function') {
+    return;
+  }
+  try {
+    navigator.vibrate(pattern);
+  } catch {
+    /* 햅틱 실패는 무시(핵심 기능 아님) */
   }
 }

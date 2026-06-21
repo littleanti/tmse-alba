@@ -253,3 +253,120 @@ export function updateSeniorProfile(
     body: JSON.stringify(input),
   });
 }
+
+/* ─────────────────────── 음성 접수 (M3 /v3/voice) ────────────────────── */
+/*
+ * 백엔드 계약: 03_IMPL §M3.3·M3.4 (POST /v3/voice/intents).
+ * 슬롯 스키마/응답 형태는 apps/backend voice 모듈의 타입과 1:1 매핑한다.
+ * (slots.types.ts · confirmation.builder.ts · voice-intent-response.dto.ts)
+ */
+
+export type IntentType =
+  | 'job_search'
+  | 'check_schedule'
+  | 'check_payout'
+  | 'unknown';
+
+export type RelativeDay = 'today' | 'tomorrow' | 'day_after_tomorrow';
+export type Weekday = 'mon' | 'tue' | 'wed' | 'thu' | 'fri' | 'sat' | 'sun';
+export type TimeOfDay = 'morning' | 'afternoon' | 'evening';
+export type WorkTypeCode =
+  | 'harvest'
+  | 'sorting'
+  | 'cleaning'
+  | 'dishwashing'
+  | 'packing';
+export type DistancePreference = 'near' | 'walkable' | 'pickup_required';
+export type Posture = 'sitting' | 'standing';
+export type PayoutTiming = 'same_day';
+export type PayoutMethodPref = 'bank_account';
+
+export interface DateTimeSlot {
+  relativeDay: RelativeDay | null;
+  weekday: Weekday | null;
+  timeOfDay: TimeOfDay | null;
+  matchedTokens: string[];
+}
+export interface WorkTypeSlot {
+  code: WorkTypeCode | null;
+  crop: string | null;
+  matchedTokens: string[];
+}
+export interface DistanceSlot {
+  preference: DistancePreference | null;
+  matchedTokens: string[];
+}
+export interface WorkIntensitySlot {
+  posture: Posture | null;
+  noHeavyLoad: boolean;
+  matchedTokens: string[];
+}
+export interface PayoutPreferenceSlot {
+  timing: PayoutTiming | null;
+  method: PayoutMethodPref | null;
+  matchedTokens: string[];
+}
+
+export interface ExtractedSlots {
+  dateTime: DateTimeSlot;
+  workType: WorkTypeSlot;
+  distance: DistanceSlot;
+  workIntensity: WorkIntensitySlot;
+  payoutPreference: PayoutPreferenceSlot;
+}
+
+/** 재확인 선택지(큰 글씨 + 아이콘 카드) — confirmation.builder.ts 와 1:1. */
+export interface ConfirmationChoice {
+  value: string;
+  label: string;
+  iconRef: string;
+}
+export interface ConfirmationQuestion {
+  slot: string; // 'workType' | 'dateTime.relativeDay' | 'distance.preference'
+  questionText: string;
+  choices: ConfirmationChoice[];
+}
+export interface ConfirmationPayload {
+  ttsPrompt: string;
+  questions: ConfirmationQuestion[];
+}
+
+export interface VoiceIntentResponse {
+  id: string;
+  intentType: IntentType;
+  confidence: number;
+  needsConfirmation: boolean;
+  slots: ExtractedSlots;
+  confirmation?: ConfirmationPayload;
+}
+
+/** 사용자가 큰 글씨 선택지로 고른 부분 슬롯값(재확인 확정용). */
+export interface ResolvedSlots {
+  dateTime?: Partial<Pick<DateTimeSlot, 'relativeDay' | 'weekday' | 'timeOfDay'>>;
+  workType?: Partial<Pick<WorkTypeSlot, 'code' | 'crop'>>;
+  distance?: Partial<Pick<DistanceSlot, 'preference'>>;
+  workIntensity?: Partial<Pick<WorkIntensitySlot, 'posture' | 'noHeavyLoad'>>;
+  payoutPreference?: Partial<Pick<PayoutPreferenceSlot, 'timing' | 'method'>>;
+}
+
+export interface CreateVoiceIntentInput {
+  rawText: string;
+  audioConsent?: boolean;
+  confirmIntentId?: string;
+  resolvedSlots?: ResolvedSlots;
+}
+
+/**
+ * POST /v3/voice/intents — STT 텍스트 → 의도/슬롯/신뢰도.
+ * 1차 접수: { rawText }. 재확인 확정: { rawText, confirmIntentId, resolvedSlots }.
+ * 음성 원본은 전송하지 않는다(온디바이스 STT 텍스트만). audioConsent 기본 false.
+ */
+export function postVoiceIntent(
+  input: CreateVoiceIntentInput,
+): Promise<VoiceIntentResponse> {
+  return apiFetch<VoiceIntentResponse>('/voice/intents', {
+    method: 'POST',
+    auth: true,
+    body: JSON.stringify({ audioConsent: false, ...input }),
+  });
+}

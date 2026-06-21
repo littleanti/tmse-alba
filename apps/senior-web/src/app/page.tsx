@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import Link from 'next/link';
 import AuthFlow from '@/components/AuthFlow';
 import SeniorProfileForm from '@/components/SeniorProfileForm';
 import HealthButton from '@/components/HealthButton';
@@ -42,6 +43,19 @@ export default function HomePage() {
         </p>
       ) : authed ? (
         <>
+          <section aria-labelledby="voice-cta-heading" style={{ marginBottom: '2.5rem' }}>
+            <h2 id="voice-cta-heading" style={{ fontSize: '1.6rem' }}>
+              일자리 찾기
+            </h2>
+            <Link
+              href="/voice"
+              className="touch-btn"
+              style={{ minHeight: '5rem', fontSize: '1.6rem' }}
+            >
+              🎙️ 말로 일자리 찾기
+            </Link>
+          </section>
+
           <section aria-labelledby="profile-heading">
             <h2 id="profile-heading" style={{ fontSize: '1.6rem' }}>
               내 설정
