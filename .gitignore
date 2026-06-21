@@ -43,3 +43,6 @@ tmp/*.pptx
 
 # Keep docs and bug reports tracked
 !docs/
+
+# Nested OMC state in app dirs
+**/.omc/
