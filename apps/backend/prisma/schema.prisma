@@ -556,3 +556,81 @@ model Payout {
   @@index([status, retryCount])
   @@map("payout")
 }
+
+// ───────────────────────── M7 — 신뢰·위험 룰 엔진 (Trust / Risk) ─────────────────────────
+// 03_IMPL §M7.2. 소유 테이블: trust_score / risk_signal (이 2종만 M7 소유).
+// users/job/application 은 이름으로만 참조하며 여기서 재정의하지 않는다.
+// 점수식/규칙 매핑은 코드 순수 함수(trust-scoring.ts/risk-rules.ts)가 단일 출처이며,
+// rule_version 컬럼으로 산출식/규칙 버전을 추적한다(가중치/규칙 변경 추적).
+
+/// RiskSignal.type — 위험 신호 영역(03_IMPL §M7.2).
+enum RiskSignalType {
+  welfare
+  mobility
+  attendance
+  payout
+  safety
+}
+
+/// RiskSignal.severity — info(정보)/warn(경고)/block(하드 차단).
+enum RiskSeverity {
+  info
+  warn
+  block
+}
+
+/// RiskSignal.auto_action — 신호 발생 시 자동 집행 액션(03_IMPL §M7.2).
+enum RiskAutoAction {
+  none
+  notify_user
+  notify_family
+  rank_down
+  require_confirm
+  block_match
+  block_apply
+  trigger_alt_search
+  hold_payout
+}
+
+/// 신뢰 점수 (M7 소유, 03_IMPL §M7.2) — 사용자(주로 시니어)별 단일 행(upsert).
+/// 5요소 카운터/평균을 보관하고 computeTrustScore 결과를 score 로 캐시한다.
+model TrustScore {
+  userId                  String    @id @map("user_id") @db.Uuid // users.id 참조
+  completedJobs           Int       @default(0) @map("completed_jobs") // 완료 횟수
+  noShowCount             Int       @default(0) @map("no_show_count") // 무단 노쇼 누적
+  cancellationCount       Int       @default(0) @map("cancellation_count") // 취소 누적
+  lateCancellationCount   Int       @default(0) @map("late_cancellation_count") // 임박(24h) 취소
+  attendanceConfidenceAvg Decimal   @default(0) @map("attendance_confidence_avg") @db.Decimal(4, 3) // 출근 확인률 0~1
+  mobilitySuccessAvg      Decimal   @default(0) @map("mobility_success_avg") @db.Decimal(4, 3) // 통근 성공률 0~1
+  peerRatingAvg           Decimal?  @map("peer_rating_avg") @db.Decimal(3, 2) // 상호평가 평균 1~5(NULL=이력 없음)
+  peerRatingCount         Int       @default(0) @map("peer_rating_count")
+  score                   Decimal   @default(0.5) @db.Decimal(4, 3) // 최종 신뢰 점수 0~1
+  restrictionUntil        DateTime? @map("restriction_until") // 정책상 일시 제한 만료(NULL=제한 없음)
+  ruleVersion             String    @map("rule_version") @db.VarChar(32) // 산출식 버전(가중치 추적)
+  updatedAt               DateTime  @updatedAt @map("updated_at")
+
+  @@index([score])
+  @@index([restrictionUntil])
+  @@map("trust_score")
+}
+
+/// 위험 신호 (M7 소유, 03_IMPL §M7.2) — 사용자/공고 단위 발생 이력(append-only).
+/// resolved_at IS NULL 이 활성 신호. severity=block + auto_action 이 매칭/신청 하드필터를 구동한다.
+model RiskSignal {
+  id          String         @id @default(uuid()) @db.Uuid
+  userId      String         @map("user_id") @db.Uuid // users.id 참조
+  jobId       String?        @map("job_id") @db.Uuid // 공고 무관 신호는 NULL
+  type        RiskSignalType
+  severity    RiskSeverity
+  reason      String         @db.VarChar(64) // 규칙 키(예: 'no_show', 'mobility_score_low')
+  detailJson  Json?          @map("detail_json") // 산출 근거 스냅샷(점수, 임계값 등)
+  autoAction  RiskAutoAction @default(none) @map("auto_action")
+  ruleVersion String         @map("rule_version") @db.VarChar(32)
+  resolvedAt  DateTime?      @map("resolved_at") // 신호 해소 시각(NULL=활성)
+  createdAt   DateTime       @default(now()) @map("created_at")
+
+  @@index([userId, createdAt(sort: Desc)])
+  @@index([jobId])
+  @@index([severity, type])
+  @@map("risk_signal")
+}
