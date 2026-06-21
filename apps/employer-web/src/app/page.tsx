@@ -3,16 +3,20 @@
 import { useEffect, useState } from 'react';
 import EmployerAuthFlow from '@/components/EmployerAuthFlow';
 import BusinessProfileForm from '@/components/BusinessProfileForm';
+import JobPostForm from '@/components/JobPostForm';
 import { isAuthenticated, clearTokens } from '@/lib/api';
 
+type Tab = 'post' | 'profile';
+
 /**
- * 구인자 PWA 홈 (M1).
- * 미인증 → 본인인증. 인증 후 → 사업자 정보 + 기본 작업지 핀.
- * 03_IMPL §M1.7.2 의 화면 흐름을 웹앱으로 구현.
+ * 구인자 PWA 홈.
+ * 미인증 → 본인인증(M1). 인증 후 탭: 공고 등록(M2) / 사업장 정보(M1).
+ * 03_IMPL §M1.7.2·§M2.6 의 화면 흐름을 웹앱으로 구현.
  */
 export default function HomePage() {
   const [authed, setAuthed] = useState(false);
   const [ready, setReady] = useState(false);
+  const [tab, setTab] = useState<Tab>('post');
 
   useEffect(() => {
     setAuthed(isAuthenticated());
@@ -29,7 +33,7 @@ export default function HomePage() {
       <header style={{ marginBottom: '1.5rem' }}>
         <h1 style={{ fontSize: '1.8rem', margin: '0 0 0.5rem' }}>틈새알바 구인자</h1>
         <p style={{ color: 'var(--muted)', margin: 0 }}>
-          본인 인증 후 사업장 정보와 기본 작업지를 등록하세요.
+          아이콘 몇 번으로 공고를 등록하세요.
         </p>
       </header>
 
@@ -39,7 +43,41 @@ export default function HomePage() {
         </p>
       ) : authed ? (
         <>
-          <BusinessProfileForm />
+          <div className="tabs" role="tablist" aria-label="구인자 메뉴">
+            <button
+              type="button"
+              role="tab"
+              id="tab-post"
+              aria-selected={tab === 'post'}
+              aria-controls="panel-post"
+              className="tab"
+              onClick={() => setTab('post')}
+            >
+              공고 등록
+            </button>
+            <button
+              type="button"
+              role="tab"
+              id="tab-profile"
+              aria-selected={tab === 'profile'}
+              aria-controls="panel-profile"
+              className="tab"
+              onClick={() => setTab('profile')}
+            >
+              사업장 정보
+            </button>
+          </div>
+
+          {tab === 'post' ? (
+            <div role="tabpanel" id="panel-post" aria-labelledby="tab-post">
+              <JobPostForm />
+            </div>
+          ) : (
+            <div role="tabpanel" id="panel-profile" aria-labelledby="tab-profile">
+              <BusinessProfileForm />
+            </div>
+          )}
+
           <button
             type="button"
             className="btn secondary"

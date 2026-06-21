@@ -214,3 +214,120 @@ export function loadEmployerProfileLocal(): EmployerProfile | null {
     return null;
   }
 }
+
+/* ─────────────────────────── 공고 등록 (M2) ──────────────────────────── */
+/**
+ * 03_IMPL §M2.3 의 POST /v3/jobs · GET /v3/jobs/{id} · POST /v3/jobs/{id}/close
+ * 와 일치하는 클라이언트 타입/호출. enum 값은 백엔드 job.enums.ts 와 동일.
+ */
+
+export type JobWorkType =
+  | 'harvest'
+  | 'sorting'
+  | 'cleaning'
+  | 'dishwashing'
+  | 'packing'
+  | 'etc';
+export type JobIntensity = 'low' | 'medium' | 'high';
+export type JobPosture = 'sitting' | 'standing' | 'mixed' | 'bending';
+export type JobLoadWeight = 'none' | 'light' | 'medium' | 'heavy';
+export type JobStatus = 'open' | 'matching' | 'filled' | 'done' | 'cancelled';
+
+export interface JobCoordinate {
+  lat: number;
+  lng: number;
+  address?: string | null;
+}
+
+/** POST /v3/jobs 요청 본문 (03_IMPL §M2.3.1). */
+export interface CreateJobInput {
+  title: string;
+  workType: JobWorkType;
+  intensity?: JobIntensity;
+  posture?: JobPosture;
+  loadWeight?: JobLoadWeight;
+  accessibilityTags?: string[];
+  wagePerDay: number;
+  workDate: string; // YYYY-MM-DD
+  startTime: string; // HH:mm
+  endTime: string; // HH:mm
+  headcount: number;
+  site: JobCoordinate;
+  pickupRequired?: boolean;
+  pickup?: JobCoordinate;
+  programId?: string | null;
+  recurrenceRule?: Record<string, unknown> | null;
+}
+
+/** POST/GET 응답 (03_IMPL §M2.3.1 응답 스키마). */
+export interface JobResponse {
+  id: string;
+  employerId: string;
+  programId: string | null;
+  title: string;
+  workType: JobWorkType;
+  intensity: JobIntensity;
+  posture: JobPosture;
+  loadWeight: JobLoadWeight;
+  accessibilityTags: string[];
+  wagePerDay: number;
+  workDate: string;
+  startTime: string;
+  endTime: string;
+  headcount: number;
+  site: JobCoordinate;
+  pickupRequired: boolean;
+  pickup: JobCoordinate | null;
+  recurrenceRule: Record<string, unknown> | null;
+  sourceJobId: string | null;
+  status: JobStatus;
+  createdAt: string;
+  updatedAt: string;
+  recommendationCount: number;
+  confirmedCount: number;
+}
+
+export interface CloseJobResponse {
+  id: string;
+  status: JobStatus;
+  closedAt?: string;
+}
+
+/** POST /v3/jobs — 아이콘 기반 공고 생성. 201. */
+export function createJob(input: CreateJobInput): Promise<JobResponse> {
+  return apiFetch<JobResponse>('/jobs', {
+    method: 'POST',
+    auth: true,
+    body: JSON.stringify(input),
+  });
+}
+
+/** GET /v3/jobs/{id} — 등록 후 조회. */
+export function getJob(id: string): Promise<JobResponse> {
+  return apiFetch<JobResponse>(`/jobs/${id}`, { auth: true });
+}
+
+/** POST /v3/jobs/{id}/close — 공고 종료(멱등). */
+export function closeJob(id: string, reason?: string): Promise<CloseJobResponse> {
+  return apiFetch<CloseJobResponse>(`/jobs/${id}/close`, {
+    method: 'POST',
+    auth: true,
+    body: JSON.stringify(reason ? { reason } : {}),
+  });
+}
+
+/** 마지막 등록 일당 기억(1분 등록 프리필). */
+const LAST_WAGE_KEY = 'tmse_employer_last_wage';
+
+export function saveLastWage(wage: number): void {
+  if (typeof window === 'undefined') return;
+  window.localStorage.setItem(LAST_WAGE_KEY, String(wage));
+}
+
+export function loadLastWage(): number | null {
+  if (typeof window === 'undefined') return null;
+  const raw = window.localStorage.getItem(LAST_WAGE_KEY);
+  if (!raw) return null;
+  const n = Number(raw);
+  return Number.isFinite(n) && n > 0 ? n : null;
+}

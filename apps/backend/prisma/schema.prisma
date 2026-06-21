@@ -39,6 +39,48 @@ enum PayoutMethod {
   agency_settle
 }
 
+/// 작업 유형 (M2 소유, 03_IMPL §M2.2 job_work_type).
+enum JobWorkType {
+  harvest // 수확
+  sorting // 선별
+  cleaning // 청소
+  dishwashing // 설거지
+  packing // 포장
+  etc // 기타(확장 여지)
+}
+
+/// 작업 강도 (M2 소유).
+enum JobIntensity {
+  low
+  medium
+  high
+}
+
+/// 작업 자세 (M2 소유).
+enum JobPosture {
+  sitting // 앉아서
+  standing // 서서
+  mixed // 혼합
+  bending // 허리굽힘
+}
+
+/// 짐 무게 (M2 소유).
+enum JobLoadWeight {
+  none
+  light
+  medium
+  heavy
+}
+
+/// 공고 상태 머신 (M2 소유, 03_IMPL §M2.2.1).
+enum JobStatus {
+  open
+  matching
+  filled
+  done
+  cancelled
+}
+
 model User {
   id         String     @id @default(uuid()) @db.Uuid
   role       UserRole
@@ -67,7 +109,8 @@ model Agency {
   regionCode String     @map("region_code") @db.VarChar(20)
   createdAt  DateTime   @default(now()) @map("created_at")
 
-  members User[]
+  members  User[]
+  programs B2GProgram[]
 
   @@index([regionCode])
   @@map("agency")
@@ -109,6 +152,75 @@ model EmployerProfile {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@map("employer_profile")
+}
+
+/// B2G 사업 단위 (M2 소유, 03_IMPL §M2.2). 지자체·센터·농협 사업.
+/// Job 이 선택적으로 연결한다(미연결 = 민간 구인자 공고).
+model B2GProgram {
+  id               String   @id @default(uuid()) @db.Uuid
+  agencyId         String   @map("agency_id") @db.Uuid // M1 소유 agency 참조
+  programName      String   @map("program_name") @db.VarChar(120)
+  budgetCode       String   @map("budget_code") @db.VarChar(60)
+  periodStart      DateTime @map("period_start") @db.Date
+  periodEnd        DateTime @map("period_end") @db.Date
+  supportPolicy    Json     @default("{}") @map("support_policy") // 지원금 정책(계산은 M6)
+  reportTemplateId String?  @map("report_template_id") @db.Uuid // 리포트 양식(M8)
+  createdAt        DateTime @default(now()) @map("created_at")
+
+  agency Agency @relation(fields: [agencyId], references: [id])
+  jobs   Job[]
+
+  @@index([agencyId])
+  @@map("b2g_program")
+}
+
+/// 공고 (M2 소유, 03_IMPL §M2.2) — 아이콘 기반 공고.
+/// 작업지(site)·집결지(pickup) 좌표는 실 DB 에서 geography(Point,4326) site_geog/pickup_geog +
+/// GiST 인덱스가 단일 진실원천이다(마이그레이션 SQL 참조). 이 환경(DB 없음)에서는
+/// M1 SeniorProfile/EmployerProfile 과 동일하게 lat/lng 숫자 컬럼으로 보관한다.
+model Job {
+  id                String        @id @default(uuid()) @db.Uuid
+  employerId        String        @map("employer_id") @db.Uuid // M1 employer_profile.user_id 참조
+  programId         String?       @map("program_id") @db.Uuid // NULL = 민간 구인자 공고
+  title             String        @db.VarChar(120)
+  workType          JobWorkType   @map("work_type")
+  intensity         JobIntensity  @default(medium)
+  posture           JobPosture    @default(mixed)
+  loadWeight        JobLoadWeight @default(light) @map("load_weight")
+  accessibilityTags Json          @default("[]") @map("accessibility_tags") // ["no_stairs","shade_provided",...]
+  wagePerDay        Int           @map("wage_per_day") // 일당(원, 세전)
+  workDate          DateTime      @map("work_date") @db.Date
+  startTime         String        @map("start_time") @db.VarChar(5) // HH:mm
+  endTime           String        @map("end_time") @db.VarChar(5) // HH:mm
+  headcount         Int           @db.SmallInt // 모집 인원
+
+  // 작업지 좌표 (실 DB: site_geog geography(Point,4326) 단일 진실원천)
+  siteLat     Float   @map("site_lat")
+  siteLng     Float   @map("site_lng")
+  siteAddress String? @map("site_address") @db.VarChar(200)
+
+  // 픽업/집결지
+  pickupRequired Boolean @default(false) @map("pickup_required")
+  pickupLat      Float?  @map("pickup_lat")
+  pickupLng      Float?  @map("pickup_lng")
+  pickupAddress  String? @map("pickup_address") @db.VarChar(200)
+
+  // 반복 공고(S): 스키마만 선반영
+  recurrenceRule Json?   @map("recurrence_rule") // {"freq":"weekly","by_day":["mon"],"until":"..."}
+  sourceJobId    String? @map("source_job_id") @db.Uuid // 반복/복제 원본 추적
+
+  status    JobStatus @default(open)
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime  @updatedAt @map("updated_at")
+
+  program    B2GProgram? @relation(fields: [programId], references: [id])
+  sourceJob  Job?        @relation("JobClone", fields: [sourceJobId], references: [id])
+  clones     Job[]       @relation("JobClone")
+
+  @@index([employerId])
+  @@index([status, workDate])
+  @@index([programId])
+  @@map("job")
 }
 
 /// 감사 이벤트 (M9 에서 전 구간 확장, M1 은 인증·프로필·계좌 이벤트만 기록).
