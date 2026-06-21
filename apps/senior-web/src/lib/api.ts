@@ -624,3 +624,102 @@ export function getCompletionProof(
     { auth: true },
   );
 }
+
+/* ───────────────── 지급·복지 (M6 payout/welfare) ───────────────── */
+/*
+ * 백엔드 계약: 03_IMPL §M6.3 (payout.controller.ts / welfare.controller.ts).
+ * - GET /v3/me/wallet?year=        — 지급 예정/완료 내역 + 누적 소득 (S 본인).
+ * - GET /v3/payouts/preview?applicationId= — 지급 미리보기(세전/세금/지원/부담/실지급) (S,E,A).
+ * - GET /v3/compliance/welfare-state?year= — 복지 위험 상태('자격 판정 아님' 고지) (S 본인,A).
+ * 응답 키는 백엔드 서비스(payout.service.ts·welfare.service.ts)와 1:1(camelCase).
+ * 금액은 원(KRW) 정수. 어떤 세율·금액도 클라이언트에 하드코딩하지 않는다(서버 룰 테이블 출처).
+ */
+
+/** Payout 상태 머신(03_IMPL §M6.6, TRD §8.5). */
+export type PayoutStatus =
+  | 'pending'
+  | 'requested'
+  | 'paid'
+  | 'failed'
+  | 'retrying'
+  | 'held';
+
+/** GET /v3/me/wallet 의 지급 1건(03_IMPL §M6.3.3). */
+export interface WalletPayoutItem {
+  payoutId: string;
+  workDate: string | null; // YYYY-MM-DD
+  net: number;
+  status: PayoutStatus;
+  paidAt?: string; // ISO, status=paid 일 때만
+}
+
+export interface WalletResponse {
+  cumulativeIncome: {
+    year: number;
+    grossSum: number;
+    netSum: number;
+  };
+  payouts: WalletPayoutItem[];
+}
+
+/**
+ * GET /v3/me/wallet — 시니어 지급 예정/완료 내역 + 누적 소득(본인 스코프).
+ * year 미지정 시 서버가 올해로 처리.
+ */
+export function getWallet(year?: number): Promise<WalletResponse> {
+  const q = year ? `?year=${year}` : '';
+  return apiFetch<WalletResponse>(`/me/wallet${q}`, { auth: true });
+}
+
+/** GET /v3/payouts/preview 응답(03_IMPL §M6.3.1). */
+export interface PayoutPreviewResponse {
+  applicationId: string;
+  year: number;
+  ruleVersions: Record<string, number>;
+  gross: number;
+  taxable: number;
+  tax: number;
+  supportAmount: number;
+  employerAmount: number;
+  net: number;
+  notice: string;
+}
+
+/**
+ * GET /v3/payouts/preview — 지급 미리보기(완료 증빙 verified 필요).
+ * 400/409: 완료 증빙 없음, 403: 본인 신청 아님, 404: 신청 없음, 422: 룰 부재.
+ */
+export function getPayoutPreview(
+  applicationId: string,
+): Promise<PayoutPreviewResponse> {
+  return apiFetch<PayoutPreviewResponse>(
+    `/payouts/preview?applicationId=${encodeURIComponent(applicationId)}`,
+    { auth: true },
+  );
+}
+
+/** 복지 위험 등급(03_IMPL §M6.3.4). */
+export type WelfareLevel = 'safe' | 'caution' | 'warn' | 'near_limit';
+
+/** GET /v3/compliance/welfare-state 응답(03_IMPL §M6.3.4). */
+export interface WelfareStateResponse {
+  year: number;
+  ruleKey: string;
+  ruleVersion: number;
+  cumulativeIncome: number;
+  threshold: number;
+  level: WelfareLevel;
+  easyMessage: string;
+  disclaimer: string;
+}
+
+/**
+ * GET /v3/compliance/welfare-state — 복지 위험 상태(본인 스코프).
+ * 위험 안내일 뿐 복지 수급 '자격 판정'이 아님(disclaimer 항상 동봉).
+ */
+export function getWelfareState(year?: number): Promise<WelfareStateResponse> {
+  const q = year ? `?year=${year}` : '';
+  return apiFetch<WelfareStateResponse>(`/compliance/welfare-state${q}`, {
+    auth: true,
+  });
+}

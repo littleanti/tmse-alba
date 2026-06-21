@@ -469,3 +469,90 @@ model WorkCompletionProof {
   @@index([status, createdAt])
   @@map("work_completion_proof")
 }
+
+// ───────────────────────── M6 — 자동 지급 (Payout / Welfare-Compliance) ─────────────────────────
+// 03_IMPL §M6.2. 소유 테이블: welfare_rule / wage_record / payout.
+// application/job/users/audit_event 는 이름으로만 참조하며 여기서 재정의하지 않는다.
+// 세율·금액·비율은 어떤 컬럼/코드에도 하드코딩하지 않고 WelfareRule.formula_json / threshold_value 가 단일 출처다.
+
+/// 지급 상태 머신 (M6 소유, TRD §8.5 / 03_IMPL §M6.6).
+/// pending→requested→paid, requested→failed→(retrying→requested|held), pending→held, held→requested.
+enum PayoutStatus {
+  pending
+  requested
+  paid
+  failed
+  retrying
+  held
+}
+
+/// 연도별 복지·세무 룰 (M6 소유, 03_IMPL §M6.2.1) — 코드 하드코딩 금지의 단일 출처.
+/// (year, rule_key) 안에서 rule_version 으로 버전을 관리하고, 로더는 최신 버전을 resolve 한다.
+model WelfareRule {
+  id             String   @id @default(uuid()) @db.Uuid
+  year           Int      @db.SmallInt // 적용 연도(예: 2026)
+  ruleKey        String   @map("rule_key") @db.VarChar(64) // daily_wage_withholding|support_ratio|employer_share|welfare_income_limit
+  thresholdValue Decimal? @map("threshold_value") @db.Decimal(18, 4) // 단일 임계값(룰에 따라 NULL)
+  formulaJson    Json     @map("formula_json") // 계산식/구간/공제 파라미터
+  sourceNote     String?  @map("source_note") // 근거(고시/법령/내부정책)
+  ruleVersion    Int      @map("rule_version") // 동일 (year, rule_key) 내 버전
+  effectiveFrom  DateTime @map("effective_from") @db.Date
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  @@unique([year, ruleKey, ruleVersion], name: "uq_welfare_rule")
+  @@index([year, ruleKey, ruleVersion(sort: Desc)], name: "ix_welfare_rule_lookup")
+  @@map("welfare_rule")
+}
+
+/// 근무 1건의 임금 사실 기록 (M6 소유, 03_IMPL §M6.2.2) — 지급 계산 근거.
+/// (job_id, senior_id) 유니크로 동일 근무 중복 기록을 차단한다(upsert 멱등).
+model WageRecord {
+  id            String   @id @default(uuid()) @db.Uuid
+  seniorId      String   @map("senior_id") @db.Uuid // M1 users 참조
+  jobId         String   @map("job_id") @db.Uuid // M2 job 참조
+  grossAmount   Decimal  @map("gross_amount") @db.Decimal(18, 2) // 세전 일당
+  taxableAmount Decimal  @map("taxable_amount") @db.Decimal(18, 2) // 과세표준(일 공제 반영)
+  incomeType    String   @default("daily_wage") @map("income_type") @db.VarChar(20)
+  workDate      DateTime @map("work_date") @db.Date
+  year          Int      @db.SmallInt // 룰 매칭용(work_date 연도)
+  ruleVersion   Int      @map("rule_version") // 계산에 사용된 daily_wage_withholding 버전
+  createdAt     DateTime @default(now()) @map("created_at")
+
+  payouts Payout[]
+
+  @@unique([jobId, seniorId], name: "uq_wage_record_job_senior")
+  @@index([seniorId, year])
+  @@map("wage_record")
+}
+
+/// 지급 원장 (M6 소유, 03_IMPL §M6.2.3) — 상태 머신 + 멱등키.
+/// idempotency_key = application_id:completion_proof_id 에 UNIQUE 제약(중복 지급 차단).
+model Payout {
+  id             String       @id @default(uuid()) @db.Uuid
+  applicationId  String       @map("application_id") @db.Uuid // M4 application 참조
+  seniorId       String       @map("senior_id") @db.Uuid // M1 users 참조
+  employerId     String       @map("employer_id") @db.Uuid // M1 users 참조
+  wageRecordId   String?      @map("wage_record_id") @db.Uuid
+  gross          Decimal      @db.Decimal(18, 2)
+  tax            Decimal      @db.Decimal(18, 2)
+  supportAmount  Decimal      @default(0) @map("support_amount") @db.Decimal(18, 2) // 기관 지원금
+  employerAmount Decimal      @map("employer_amount") @db.Decimal(18, 2) // 구인자 부담액
+  net            Decimal      @db.Decimal(18, 2) // 시니어 실지급액
+  status         PayoutStatus @default(pending)
+  idempotencyKey String       @unique(map: "uq_payout_idem") @map("idempotency_key") @db.VarChar(128)
+  retryCount     Int          @default(0) @map("retry_count")
+  failReason     String?      @map("fail_reason")
+  gatewayRef     String?      @map("gateway_ref") @db.VarChar(128) // PG/은행 거래 참조
+  ruleVersions   Json         @default("{}") @map("rule_versions") // 적용 룰 버전 스냅샷
+  requestedAt    DateTime?    @map("requested_at")
+  paidAt         DateTime?    @map("paid_at")
+  workDate       DateTime?    @map("work_date") @db.Date // wallet 표시용(wage_record.work_date 사본)
+  createdAt      DateTime     @default(now()) @map("created_at")
+  updatedAt      DateTime     @updatedAt @map("updated_at")
+
+  wageRecord WageRecord? @relation(fields: [wageRecordId], references: [id])
+
+  @@index([seniorId, status])
+  @@index([status, retryCount])
+  @@map("payout")
+}

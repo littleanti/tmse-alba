@@ -68,6 +68,13 @@ export default function HomePage() {
             >
               🚌 통근·출근 (탑승 QR)
             </Link>
+            <Link
+              href="/wallet"
+              className="touch-btn secondary"
+              style={{ minHeight: '5rem', fontSize: '1.6rem', marginTop: '1rem' }}
+            >
+              💰 지급·복지 (내 지갑)
+            </Link>
           </section>
 
           <section aria-labelledby="profile-heading">

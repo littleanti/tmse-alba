@@ -624,3 +624,105 @@ body {
   color: var(--accent);
   font-weight: 800;
 }
+
+/* ── M6 지급 요약(구인자 부담·기관 지원 분리) ── */
+.payout-employer-card {
+  border-color: var(--accent);
+  border-width: 2px;
+}
+
+.payout-big {
+  font-size: 2rem;
+  font-weight: 900;
+  margin: 0 0 0.4rem;
+  color: var(--accent);
+  word-break: keep-all;
+}
+
+/* 구인자 부담/기관 지원 비율 막대 */
+.split-bar {
+  display: flex;
+  height: 1.2rem;
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--border);
+}
+
+.split-employer {
+  height: 100%;
+  background: var(--accent);
+}
+
+.split-support {
+  height: 100%;
+  background: #7c4dff;
+}
+
+@media (prefers-color-scheme: dark) {
+  .split-support {
+    background: #b39ddb;
+  }
+}
+
+.payout-breakdown {
+  list-style: none;
+  margin: 0.75rem 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.payout-breakdown li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.pb-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 1rem;
+  color: var(--muted);
+  font-weight: 700;
+}
+
+.pb-value {
+  font-size: 1.15rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.pb-net {
+  border-top: 2px solid var(--border);
+  padding-top: 0.5rem;
+  margin-top: 0.25rem;
+}
+
+.pb-net .pb-value {
+  color: var(--accent);
+  font-size: 1.3rem;
+}
+
+.pb-swatch {
+  width: 0.9rem;
+  height: 0.9rem;
+  border-radius: 3px;
+  flex-shrink: 0;
+}
+
+.swatch-employer {
+  background: var(--accent);
+}
+
+.swatch-support {
+  background: #7c4dff;
+}
+
+@media (prefers-color-scheme: dark) {
+  .swatch-support {
+    background: #b39ddb;
+  }
+}

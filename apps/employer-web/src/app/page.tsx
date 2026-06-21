@@ -6,9 +6,10 @@ import BusinessProfileForm from '@/components/BusinessProfileForm';
 import JobPostForm from '@/components/JobPostForm';
 import JobRecommendations from '@/components/JobRecommendations';
 import CompletionConfirm from '@/components/CompletionConfirm';
+import PayoutSummary from '@/components/PayoutSummary';
 import { isAuthenticated, clearTokens } from '@/lib/api';
 
-type Tab = 'post' | 'reco' | 'confirm' | 'profile';
+type Tab = 'post' | 'reco' | 'confirm' | 'payout' | 'profile';
 
 /**
  * 구인자 PWA 홈.
@@ -82,6 +83,17 @@ export default function HomePage() {
             <button
               type="button"
               role="tab"
+              id="tab-payout"
+              aria-selected={tab === 'payout'}
+              aria-controls="panel-payout"
+              className="tab"
+              onClick={() => setTab('payout')}
+            >
+              지급
+            </button>
+            <button
+              type="button"
+              role="tab"
               id="tab-profile"
               aria-selected={tab === 'profile'}
               aria-controls="panel-profile"
@@ -105,6 +117,11 @@ export default function HomePage() {
           {tab === 'confirm' && (
             <div role="tabpanel" id="panel-confirm" aria-labelledby="tab-confirm">
               <CompletionConfirm />
+            </div>
+          )}
+          {tab === 'payout' && (
+            <div role="tabpanel" id="panel-payout" aria-labelledby="tab-payout">
+              <PayoutSummary />
             </div>
           )}
           {tab === 'profile' && (

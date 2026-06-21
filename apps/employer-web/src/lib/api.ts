@@ -457,3 +457,38 @@ export function getCompletionProof(
     { auth: true },
   );
 }
+
+/* ───────────────── 지급 미리보기 (M6 payout) ───────────────── */
+/*
+ * 백엔드 계약: 03_IMPL §M6.3.1 (payout.controller.ts GET /v3/payouts/preview).
+ * 구인자는 본인 공고의 신청만 조회 가능(403 타인). 완료 증빙(verified) 필요.
+ * 응답 키는 payout.service.ts 와 1:1(camelCase). 금액은 원(KRW) 정수.
+ * 세율·비율·금액은 서버 WelfareRule 룰 테이블 출처(클라이언트 계산/하드코딩 없음).
+ */
+
+export interface PayoutPreviewResponse {
+  applicationId: string;
+  year: number;
+  ruleVersions: Record<string, number>;
+  gross: number; // 세전 일당
+  taxable: number; // 과세표준
+  tax: number; // 원천세
+  supportAmount: number; // 기관 지원금
+  employerAmount: number; // 구인자 부담액
+  net: number; // 시니어 실지급액
+  notice: string;
+}
+
+/**
+ * GET /v3/payouts/preview — 지급 예정·구인자 부담액 미리보기.
+ * 400/409: 완료 증빙 없음(아직 근무 미확인), 403: 본인 공고 아님,
+ * 404: 신청 없음, 422: 룰 부재.
+ */
+export function getPayoutPreview(
+  applicationId: string,
+): Promise<PayoutPreviewResponse> {
+  return apiFetch<PayoutPreviewResponse>(
+    `/payouts/preview?applicationId=${encodeURIComponent(applicationId)}`,
+    { auth: true },
+  );
+}
