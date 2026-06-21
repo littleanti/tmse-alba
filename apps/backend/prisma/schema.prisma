@@ -248,22 +248,77 @@ model VoiceIntent {
   @@map("voice_intent")
 }
 
-/// 감사 이벤트 (M9 에서 전 구간 확장, M1 은 인증·프로필·계좌 이벤트만 기록).
-/// payload 는 PII 마스킹/해시 후 저장한다(평문 PII 비저장).
-model AuditEvent {
-  id            String   @id @default(uuid()) @db.Uuid
-  actor         String?  @db.VarChar(64) // 행위 주체 user id(없으면 system)
-  eventType     String   @map("event_type") @db.VarChar(80) // e.g. auth.verify.success
-  entity        String   @db.VarChar(40) // e.g. user
-  entityId      String?  @map("entity_id") @db.VarChar(64)
-  payloadHash   String?  @map("payload_hash") @db.VarChar(64) // SHA-256(payload)
-  payload       Json     @default("{}") // PII 마스킹된 메타데이터
-  correlationId String?  @map("correlation_id") @db.VarChar(64)
-  createdAt     DateTime @default(now()) @map("created_at")
+/// actor 분류 (M9 소유, 03_IMPL §M9.3.1). user|system|external_api.
+enum AuditActorType {
+  user
+  system
+  external_api
+}
 
-  @@index([eventType])
+/// 감사 이벤트 (M9 소유·전 구간 확장, M1 은 인증·프로필·계좌 이벤트만 기록했다).
+/// payload 는 PII 마스킹/해시 후 저장한다(평문 PII 비저장 — payloadHash 만 변조검출에 사용).
+/// M9 가 actorType·ruleVersion 을 추가하고 §M9.3.1 인덱스를 확정한다.
+/// 변조 방지: 이 테이블은 INSERT 만 허용한다(운영에서 UPDATE/DELETE 권한 차단; 03_IMPL §M9.3.1 REVOKE).
+model AuditEvent {
+  id            String          @id @default(uuid()) @db.Uuid
+  actorType     AuditActorType  @default(system) @map("actor_type") // user|system|external_api
+  actor         String?         @db.VarChar(64) // 행위 주체 user id / 'system' / 외부연동 식별자(NULL 허용)
+  eventType     String          @map("event_type") @db.VarChar(80) // §M9.5 카탈로그 또는 모듈 고유 키
+  entity        String          @db.VarChar(48) // entity_type: e.g. application|payout|risk_signal|welfare_rule
+  entityId      String?         @map("entity_id") @db.VarChar(64)
+  payloadHash   String?         @map("payload_hash") @db.VarChar(64) // SHA-256(payload) hex, 원본 비저장
+  payload       Json            @default("{}") // PII 마스킹된 메타데이터
+  correlationId String?         @map("correlation_id") @db.VarChar(64) // OTel trace_id 연계
+  ruleVersion   String?         @map("rule_version") @db.VarChar(32) // 룰 의존 사건의 버전 스냅샷
+  createdAt     DateTime        @default(now()) @map("created_at")
+
   @@index([entity, entityId])
+  @@index([eventType, createdAt(sort: Desc)])
+  @@index([actorType, actor])
+  @@index([correlationId])
+  @@index([createdAt(sort: Desc)])
   @@map("audit_event")
+}
+
+/// 자동화 실패 운영 테이블 (M9 소유 부속 테이블, 03_IMPL §M9.3.2).
+/// 자동화 실패의 재시도·집계·정책조정을 위한 운영 상태. TRD 논리 모델 외 본 마일스톤 산출물.
+enum AutomationFailureType {
+  stt
+  mobility
+  attendance
+  payout
+  welfare
+}
+
+enum AutomationFailureStatus {
+  open
+  retrying
+  resolved
+  held
+  escalated
+}
+
+model AutomationFailure {
+  id             String                  @id @default(uuid()) @db.Uuid
+  failureType    AutomationFailureType   @map("failure_type")
+  entity         String                  @map("entity_type") @db.VarChar(48)
+  entityId       String                  @map("entity_id") @db.VarChar(64)
+  causeKey       String                  @map("cause_key") @db.VarChar(64) // 집계 단위: 'payout.pg_timeout' 등
+  detailHash     String?                 @map("detail_hash") @db.VarChar(64) // 상세(마스킹 후) 해시
+  idempotencyKey String?                 @map("idempotency_key") @db.VarChar(96) // 재시도 멱등 가드
+  status         AutomationFailureStatus @default(open)
+  retryCount     Int                     @default(0) @map("retry_count")
+  maxRetry       Int                     @default(5) @map("max_retry")
+  nextRetryAt    DateTime?               @map("next_retry_at")
+  policyReview   Boolean                 @default(false) @map("policy_review") // 반복 원인 → 정책값 조정 후보
+  createdAt      DateTime                @default(now()) @map("created_at")
+  updatedAt      DateTime                @updatedAt @map("updated_at")
+
+  @@unique([idempotencyKey])
+  @@index([failureType, status])
+  @@index([causeKey, createdAt(sort: Desc)])
+  @@index([policyReview])
+  @@map("automation_failure")
 }
 
 /// 매칭 추천 상태 (M4 소유, 03_IMPL §M4.2/§M4.3).

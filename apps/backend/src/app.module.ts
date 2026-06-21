@@ -1,4 +1,4 @@
-import { Module } from '@nestjs/common';
+import { MiddlewareConsumer, Module, NestModule } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { JwtModule } from '@nestjs/jwt';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
@@ -26,6 +26,9 @@ import { B2gModule } from './modules/b2g/b2g.module';
 import { DashboardModule } from './modules/dashboard/dashboard.module';
 import { NotificationModule } from './modules/notification/notification.module';
 import { AuditModule } from './modules/audit/audit.module';
+import { ObservabilityModule } from './modules/observability/observability.module';
+import { AutomationModule } from './modules/automation/automation.module';
+import { PiiMaskMiddleware } from './common/logging/pii-mask.middleware';
 
 @Module({
   imports: [
@@ -64,6 +67,8 @@ import { AuditModule } from './modules/audit/audit.module';
     DashboardModule,
     NotificationModule,
     AuditModule,
+    ObservabilityModule,
+    AutomationModule,
   ],
   providers: [
     // 가드 순서 주의: Throttler → JWT(인증) → Roles(RBAC)
@@ -74,4 +79,9 @@ import { AuditModule } from './modules/audit/audit.module';
     { provide: APP_FILTER, useClass: AllExceptionsFilter },
   ],
 })
-export class AppModule {}
+export class AppModule implements NestModule {
+  /** 로그 PII 마스킹 미들웨어를 전 경로에 적용한다(03_IMPL §M9.10 운영 하드닝). */
+  configure(consumer: MiddlewareConsumer): void {
+    consumer.apply(PiiMaskMiddleware).forRoutes('*');
+  }
+}

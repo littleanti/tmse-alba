@@ -112,6 +112,17 @@ function buildHarness(opts?: { proof?: VerifiedCompletion | null }) {
     ),
   };
   const accountPort: PayoutAccountPort = { tokenFor: jest.fn(async () => 'tok-senior') };
+  // M9 처리기 의존성 스텁: 도메인 이벤트 버스/지표/자동화 실패 캡처.
+  const bus = { publish: jest.fn(async () => {}), subscribe: jest.fn() };
+  const metrics = {
+    recordPayoutOutcome: jest.fn(),
+    recordAutomationOutcome: jest.fn(),
+    recordAutomationFailure: jest.fn(),
+    setRetryBacklog: jest.fn(),
+    recordConfirmation: jest.fn(),
+    recordNoShow: jest.fn(),
+  };
+  const automation = { capture: jest.fn(async () => ({})) };
 
   const service = new PayoutService(
     prisma as any,
@@ -130,10 +141,13 @@ function buildHarness(opts?: { proof?: VerifiedCompletion | null }) {
     accountPort,
     queue,
     notify as any,
+    bus as any,
+    metrics as any,
+    automation as any,
   );
   processor.onModuleInit(); // 핸들러를 큐에 등록
 
-  return { prisma, repo, gateway, queue, audit, notify, service, processor };
+  return { prisma, repo, gateway, queue, audit, notify, service, processor, bus, metrics, automation };
 }
 
 describe('PayoutService.autoRequest', () => {

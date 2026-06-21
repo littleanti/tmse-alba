@@ -14,6 +14,9 @@ import {
   type PayoutJobContext,
 } from './ports/payout-queue.port';
 import { NOTIFICATION_PORT, type NotificationPort } from '../match/ports/notification.port';
+import { InProcessEventBus } from '../../common/events/in-process-event-bus';
+import { MetricsService } from '../observability/metrics.service';
+import { AutomationFailureService } from '../automation/automation-failure.service';
 
 /**
  * PayoutProcessor (03_IMPL §M6.5 processor) — 'payout-request' 큐 워커.
@@ -36,6 +39,9 @@ export class PayoutProcessor implements OnModuleInit {
     @Inject(PAYOUT_ACCOUNT_PORT) private readonly accountPort: PayoutAccountPort,
     @Inject(PAYOUT_QUEUE_PORT) private readonly queue: PayoutQueuePort,
     @Inject(NOTIFICATION_PORT) private readonly notify: NotificationPort,
+    private readonly bus: InProcessEventBus,
+    private readonly metrics: MetricsService,
+    private readonly automation: AutomationFailureService,
   ) {}
 
   onModuleInit(): void {
@@ -75,6 +81,13 @@ export class PayoutProcessor implements OnModuleInit {
         { idempotencyKey: p.idempotencyKey, gatewayRef: r.gatewayRef ?? null, net: p.net },
         null,
       );
+      // M9: 지급률·자동화율 성공 계측 + 비동기 경로 감사용 도메인 이벤트(PAYOUT_SUCCEEDED).
+      this.metrics.recordPayoutOutcome(true);
+      this.metrics.recordAutomationOutcome('payout', true);
+      await this.bus.publish('payout.succeeded', {
+        payoutId: p.id,
+        idempotencyKey: p.idempotencyKey,
+      });
       return;
     }
 
@@ -117,6 +130,24 @@ export class PayoutProcessor implements OnModuleInit {
       recipientId: p.employerId,
       template: 'payout_held',
       payload: { payoutId: p.id, reason: p.failReason },
+    });
+
+    // M9: 지급률 실패 계측 + 자동화 실패 분류/영속화/알림 + 비동기 경로 감사 이벤트(PAYOUT_FAILED).
+    // 재시도는 payout 큐가 이미 소유하므로 자동화 레이어에서는 retryable=false(중복 재시도 방지).
+    this.metrics.recordPayoutOutcome(false);
+    await this.automation.capture({
+      type: 'payout',
+      entityType: 'payout',
+      entityId: p.id,
+      reason: p.failReason ?? 'gateway_failure',
+      detail: { idempotencyKey: p.idempotencyKey, retryCount: p.retryCount },
+      idempotencyKey: p.idempotencyKey,
+      retryable: false,
+    });
+    await this.bus.publish('payout.failed', {
+      payoutId: p.id,
+      idempotencyKey: p.idempotencyKey,
+      failReason: p.failReason,
     });
   }
 }
