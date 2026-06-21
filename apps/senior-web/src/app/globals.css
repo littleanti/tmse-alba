@@ -1,0 +1,81 @@
+/*
+ * 시니어 PWA 접근성 토대 (00_BUILD_CONTEXT §2, 03_IMPL §10.1):
+ * - rem 기반 큰 글씨, 고대비 색상, 큰 터치영역(min 44px+ / 시니어는 더 크게).
+ * - 명도 대비 WCAG AAA 지향.
+ */
+
+:root {
+  /* 시니어 기준 글씨를 키운다: 1rem = 20px */
+  font-size: 20px;
+
+  --bg: #ffffff;
+  --fg: #111111;
+  --muted: #3a3a3a;
+  --accent: #0b5cab; /* 흰 배경 대비 충분 */
+  --accent-fg: #ffffff;
+  --ok: #0a7d2c;
+  --err: #b00020;
+  --border: #555555;
+  --focus: #0b5cab;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #000000;
+    --fg: #ffffff;
+    --muted: #e0e0e0;
+    --accent: #4ea1ff;
+    --accent-fg: #00121f;
+    --ok: #5ee27e;
+    --err: #ff8a80;
+    --border: #cccccc;
+    --focus: #ffd400;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background: var(--bg);
+  color: var(--fg);
+  font-family:
+    system-ui,
+    -apple-system,
+    'Segoe UI',
+    Roboto,
+    sans-serif;
+  line-height: 1.6;
+}
+
+/* 큰 터치영역 + 큰 글씨 버튼 */
+.touch-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 4rem; /* 80px */
+  width: 100%;
+  padding: 1rem 1.5rem;
+  font-size: 1.4rem;
+  font-weight: 700;
+  border: none;
+  border-radius: 1rem;
+  background: var(--accent);
+  color: var(--accent-fg);
+  cursor: pointer;
+}
+
+.touch-btn:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+/* 명확한 키보드 포커스 표시 */
+:focus-visible {
+  outline: 4px solid var(--focus);
+  outline-offset: 3px;
+}

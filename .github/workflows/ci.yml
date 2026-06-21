@@ -1,0 +1,58 @@
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main, develop]
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgis/postgis:16-3.4
+        env:
+          POSTGRES_USER: tmse
+          POSTGRES_PASSWORD: tmse_local_pw
+          POSTGRES_DB: tmse_test
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U tmse" --health-interval 5s
+          --health-timeout 3s --health-retries 10
+      redis:
+        image: redis:7-alpine
+        ports: ['6379:6379']
+        options: >-
+          --health-cmd "redis-cli ping" --health-interval 5s
+          --health-timeout 3s --health-retries 10
+    env:
+      DATABASE_URL: postgresql://tmse:tmse_local_pw@localhost:5432/tmse_test?schema=public
+      REDIS_URL: redis://localhost:6379
+      JWT_SECRET: ci-test-secret
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - run: npm run --workspace apps/backend prisma:generate
+      # 마이그레이션 적용 (테스트 DB) — 본 환경에서는 단위 테스트가 DB 없이 통과한다.
+      - run: npm run --workspace apps/backend prisma:deploy
+        continue-on-error: true
+      - run: npm run lint:backend
+      - run: npm run test:backend
+      - run: npm run build:backend
+
+  webapps:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      # senior-web / employer-web / dashboard 는 최소 lint+build (후속 마일스톤에서 추가)
+      - run: npm run lint --if-present
+      - run: npm run build --if-present

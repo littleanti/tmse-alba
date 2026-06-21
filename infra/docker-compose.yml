@@ -1,0 +1,38 @@
+# 틈새알바 v3 — 로컬 dev 인프라 (03_IMPL §M0.4)
+# 이 환경(Docker 없음)에서는 기동하지 않으나 명세대로 파일을 둔다.
+# staging/prod 는 관리형 PostgreSQL(PITR)/Redis 를 사용한다(compose 는 dev 전용).
+services:
+  postgres:
+    image: postgis/postgis:16-3.4 # PostgreSQL 16 + PostGIS 3.4
+    container_name: tmse-postgres
+    environment:
+      POSTGRES_USER: tmse
+      POSTGRES_PASSWORD: tmse_local_pw
+      POSTGRES_DB: tmse_dev
+    ports:
+      - '5432:5432'
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U tmse -d tmse_dev']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    container_name: tmse-redis
+    command: ['redis-server', '--appendonly', 'yes']
+    ports:
+      - '6379:6379'
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  pgdata:
+  redisdata:
