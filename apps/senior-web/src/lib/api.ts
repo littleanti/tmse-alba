@@ -488,3 +488,139 @@ export function applyToJob(
     ),
   });
 }
+
+/* ──────────────── 통근·출근 (M5 mobility/attendance) ─────────────────── */
+/*
+ * 백엔드 계약: 03_IMPL §M5.4 (mobility.controller.ts / attendance.controller.ts).
+ * 응답 키는 백엔드 서비스 View 타입(MobilityPlanView·AttendanceEventResult·ProofView)과
+ * 1:1(camelCase) 매핑한다. 좌표는 lat/lng 분리 숫자(서버 내부는 geography 저장).
+ */
+
+export type MobilityStatus = 'planned' | 'boarding' | 'arrived' | 'failed';
+export type BoardingMethod = 'qr' | 'nfc' | 'gps' | 'ble';
+export type AttendanceType = 'check_in' | 'check_out';
+export type AttendanceMethod = 'qr' | 'nfc' | 'gps' | 'employer_confirm';
+export type ProofStatus =
+  | 'pending'
+  | 'pending_auto_retry'
+  | 'verified'
+  | 'rejected_or_no_show';
+
+export interface LatLng {
+  lat: number;
+  lng: number;
+}
+
+/** GET /v3/applications/{id}/mobility-plan 응답(MobilityPlanView, §M5.4.1). */
+export interface MobilityPlanResponse {
+  applicationId: string;
+  status: MobilityStatus;
+  pickup: { lat: number; lng: number; time: string };
+  vehicleRef: string | null;
+  routeSeq: number | null;
+  site: { lat: number; lng: number };
+  boardingToken: string;
+  boardingTokenExpiresAt: string;
+  prepNotes: string[];
+  returnGuide: string;
+}
+
+/**
+ * GET /v3/applications/{id}/mobility-plan — 픽업 정보 + 탑승 QR 토큰.
+ * 404: 계획 미생성(확정 직후), 403: 본인 신청 아님.
+ */
+export function getMobilityPlan(
+  applicationId: string,
+): Promise<MobilityPlanResponse> {
+  return apiFetch<MobilityPlanResponse>(
+    `/applications/${applicationId}/mobility-plan`,
+    { auth: true },
+  );
+}
+
+/** POST /v3/boarding-events 응답(BoardingEventResult, §M5.4.2). */
+export interface BoardingEventResponse {
+  boardingEventId: string;
+  mobilityPlanId: string;
+  method: BoardingMethod;
+  confidence: number;
+  mobilityStatus: MobilityStatus;
+  eventTime: string;
+}
+
+/**
+ * POST /v3/boarding-events — 탑승 토큰 검증 → BoardingEvent + planned→boarding.
+ * 401 서명 불일치, 409 jti 재사용(중복 탑승), 410 만료, 422 NFC/BLE 격리.
+ */
+export function postBoardingEvent(input: {
+  boardingToken: string;
+  method: BoardingMethod;
+  geo?: LatLng;
+  clientEventTime?: string;
+}): Promise<BoardingEventResponse> {
+  return apiFetch<BoardingEventResponse>('/boarding-events', {
+    method: 'POST',
+    auth: true,
+    body: JSON.stringify(input),
+  });
+}
+
+/** POST /v3/attendance-events 응답(AttendanceEventResult, §M5.4.3). */
+export interface AttendanceEventResponse {
+  attendanceEventId: string;
+  applicationId: string;
+  type: AttendanceType;
+  method: AttendanceMethod;
+  confidence: number;
+  geofenceInside: boolean;
+  timeWindowOk: boolean;
+}
+
+/**
+ * POST /v3/attendance-events — 출근/퇴근 기록(+검증 점수 재계산 트리거).
+ * 도착(출근) 시 Geolocation 좌표를 geo 로 POST(03_IMPL §M5.4.3).
+ */
+export function postAttendanceEvent(input: {
+  applicationId: string;
+  type: AttendanceType;
+  method: AttendanceMethod;
+  siteToken?: string;
+  geo?: LatLng;
+  clientEventTime?: string;
+}): Promise<AttendanceEventResponse> {
+  return apiFetch<AttendanceEventResponse>('/attendance-events', {
+    method: 'POST',
+    auth: true,
+    body: JSON.stringify(input),
+  });
+}
+
+/** GET /v3/applications/{id}/completion-proof 응답(ProofView, §M5.4.5). */
+export interface CompletionProofResponse {
+  applicationId: string;
+  status: ProofStatus;
+  verificationScore: number;
+  signals: {
+    qrNfc: number;
+    geofence: number;
+    timeWindow: number;
+    employerConfirm: number;
+  };
+  checkInEventId: string | null;
+  checkOutEventId: string | null;
+  ruleVersion: string;
+  createdAt: string;
+}
+
+/**
+ * GET /v3/applications/{id}/completion-proof — 출근 검증 증빙/신호 분해 조회.
+ * 404: 증빙 미생성(아직 검증 전).
+ */
+export function getCompletionProof(
+  applicationId: string,
+): Promise<CompletionProofResponse> {
+  return apiFetch<CompletionProofResponse>(
+    `/applications/${applicationId}/completion-proof`,
+    { auth: true },
+  );
+}

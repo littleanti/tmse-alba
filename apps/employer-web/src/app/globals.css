@@ -574,3 +574,53 @@ body {
   background: var(--accent);
   color: var(--accent-fg);
 }
+
+/* ── M5 근무 완료 전자확인 — 출근 신호 요약 막대 ── */
+.signal-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.signal-row {
+  display: grid;
+  grid-template-columns: 6.5rem 1fr 2.2rem;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.signal-label {
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.signal-bar {
+  height: 0.9rem;
+  border-radius: 999px;
+  background: var(--border);
+  overflow: hidden;
+  display: block;
+}
+
+.signal-fill {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+  border-radius: 999px;
+  transition: width 0.3s ease;
+}
+
+.signal-val {
+  font-size: 0.95rem;
+  font-weight: 800;
+  text-align: right;
+}
+
+.status-ok {
+  color: var(--accent);
+  font-weight: 800;
+}

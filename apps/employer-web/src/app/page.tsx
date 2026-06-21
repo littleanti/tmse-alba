@@ -5,9 +5,10 @@ import EmployerAuthFlow from '@/components/EmployerAuthFlow';
 import BusinessProfileForm from '@/components/BusinessProfileForm';
 import JobPostForm from '@/components/JobPostForm';
 import JobRecommendations from '@/components/JobRecommendations';
+import CompletionConfirm from '@/components/CompletionConfirm';
 import { isAuthenticated, clearTokens } from '@/lib/api';
 
-type Tab = 'post' | 'reco' | 'profile';
+type Tab = 'post' | 'reco' | 'confirm' | 'profile';
 
 /**
  * 구인자 PWA 홈.
@@ -70,6 +71,17 @@ export default function HomePage() {
             <button
               type="button"
               role="tab"
+              id="tab-confirm"
+              aria-selected={tab === 'confirm'}
+              aria-controls="panel-confirm"
+              className="tab"
+              onClick={() => setTab('confirm')}
+            >
+              근무 확인
+            </button>
+            <button
+              type="button"
+              role="tab"
               id="tab-profile"
               aria-selected={tab === 'profile'}
               aria-controls="panel-profile"
@@ -88,6 +100,11 @@ export default function HomePage() {
           {tab === 'reco' && (
             <div role="tabpanel" id="panel-reco" aria-labelledby="tab-reco">
               <JobRecommendations />
+            </div>
+          )}
+          {tab === 'confirm' && (
+            <div role="tabpanel" id="panel-confirm" aria-labelledby="tab-confirm">
+              <CompletionConfirm />
             </div>
           )}
           {tab === 'profile' && (

@@ -334,7 +334,138 @@ model Application {
   job            Job                  @relation(fields: [jobId], references: [id], onDelete: Restrict)
   recommendation MatchRecommendation? @relation(fields: [recommendationId], references: [id])
 
+  // M5 소유 관계(통근·출근 자동 확인)
+  mobilityPlan        MobilityPlan?
+  attendanceEvents    AttendanceEvent[]
+  workCompletionProof WorkCompletionProof?
+
   @@index([jobId, status])
   @@index([seniorId, status])
   @@map("application")
+}
+
+// ───────────────────────── M5 — 통근·출근 자동 확인 (Mobility / Attendance) ─────────────────────────
+// 03_IMPL §M5.3. 소유 테이블: mobility_plan / boarding_event / attendance_event / work_completion_proof.
+// 좌표(pickup_point/geo)는 실 DB 에서 geography(Point,4326) + GiST 인덱스가 단일 진실원천이나,
+// 이 환경(DB 없음)에서는 M1/M2 와 동일하게 lat/lng 숫자 컬럼으로 보관한다(거리/지오펜스는 순수 함수).
+
+/// MobilityPlan 상태 머신 (03_IMPL §M5.9). planned→boarding→arrived, 타임아웃 시 failed.
+enum MobilityStatus {
+  planned
+  boarding
+  arrived
+  failed
+}
+
+/// 탑승 방식 (03_IMPL §M5.3.1). nfc/ble 는 enum 에 미리 포함하되 ENABLE_NFC_BLE=false 일 때 422.
+enum BoardingMethod {
+  qr
+  nfc
+  gps
+  ble
+}
+
+/// 출근/퇴근 구분 (03_IMPL §M5.3.1).
+enum AttendanceType {
+  check_in
+  check_out
+}
+
+/// 출근 기록 방식 (03_IMPL §M5.3.1).
+enum AttendanceMethod {
+  qr
+  nfc
+  gps
+  employer_confirm
+}
+
+/// 근무 완료 증빙 상태 (03_IMPL §M5.3.1) — §8.4 임계값 3분기 1:1 보존.
+/// 외부 응답에서 rejected_or_no_show 는 호환을 위해 rejected 로 매핑 가능(매핑 레이어).
+enum ProofStatus {
+  pending
+  pending_auto_retry
+  verified
+  rejected_or_no_show
+}
+
+/// 통근 계획 (M5 소유, 03_IMPL §M5.3.2). Application 1:1.
+/// pickup_point geography(Point,4326) + GiST 가 실 DB 단일 진실원천(여기선 lat/lng 숫자).
+model MobilityPlan {
+  id            String         @id @default(uuid()) @db.Uuid
+  applicationId String         @unique @map("application_id") @db.Uuid
+  pickupLat     Float          @map("pickup_lat")
+  pickupLng     Float          @map("pickup_lng")
+  pickupTime    DateTime       @map("pickup_time")
+  vehicleRef    String?        @map("vehicle_ref") @db.VarChar(64) // 차량 식별(외부)
+  routeSeq      Int?           @map("route_seq") // 픽업 순번(다인 탑승)
+  status        MobilityStatus @default(planned)
+  arrivedAt     DateTime?      @map("arrived_at")
+  createdAt     DateTime       @default(now()) @map("created_at")
+  updatedAt     DateTime       @updatedAt @map("updated_at")
+
+  application    Application     @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  boardingEvents BoardingEvent[]
+
+  @@index([status, pickupTime])
+  @@map("mobility_plan")
+}
+
+/// 탑승 이벤트 (M5 소유, 03_IMPL §M5.3.3). 토큰 jti 만 보관(원본 비저장, TRD §9 최소 저장).
+model BoardingEvent {
+  id             String         @id @default(uuid()) @db.Uuid
+  mobilityPlanId String         @map("mobility_plan_id") @db.Uuid
+  seniorId       String         @map("senior_id") @db.Uuid
+  method         BoardingMethod
+  confidence     Decimal        @db.Decimal(4, 3) // 0.000~1.000
+  eventTime      DateTime       @default(now()) @map("event_time")
+  geoLat         Float?         @map("geo_lat")
+  geoLng         Float?         @map("geo_lng")
+  tokenJti       String?        @unique @map("token_jti") @db.VarChar(64) // 사용된 탑승 토큰 jti(중복 방지)
+  createdAt      DateTime       @default(now()) @map("created_at")
+
+  mobilityPlan MobilityPlan @relation(fields: [mobilityPlanId], references: [id], onDelete: Cascade)
+
+  @@index([mobilityPlanId, eventTime])
+  @@map("boarding_event")
+}
+
+/// 출근/퇴근 이벤트 (M5 소유, 03_IMPL §M5.3.4). 동일 type 다중 기록 허용(재시도/다중신호).
+model AttendanceEvent {
+  id            String           @id @default(uuid()) @db.Uuid
+  applicationId String           @map("application_id") @db.Uuid
+  type          AttendanceType
+  method        AttendanceMethod
+  confidence    Decimal          @db.Decimal(4, 3)
+  eventTime     DateTime         @default(now()) @map("event_time")
+  geoLat        Float?           @map("geo_lat")
+  geoLng        Float?           @map("geo_lng")
+  actorId       String?          @map("actor_id") @db.Uuid // employer_confirm 시 구인자
+  createdAt     DateTime         @default(now()) @map("created_at")
+
+  application Application @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+
+  @@index([applicationId, type, eventTime])
+  @@map("attendance_event")
+}
+
+/// 근무 완료 증빙 (M5 소유, 03_IMPL §M5.3.5). Application 1:1. 신호 분해 + 검증 점수 + 상태.
+model WorkCompletionProof {
+  id                    String      @id @default(uuid()) @db.Uuid
+  applicationId         String      @unique @map("application_id") @db.Uuid
+  checkInEventId        String?     @map("check_in_event_id") @db.Uuid
+  checkOutEventId       String?     @map("check_out_event_id") @db.Uuid
+  verificationScore     Decimal     @map("verification_score") @db.Decimal(4, 3)
+  qrNfcSignal           Decimal     @default(0) @map("qr_nfc_signal") @db.Decimal(4, 3)
+  geofenceSignal        Decimal     @default(0) @map("geofence_signal") @db.Decimal(4, 3)
+  timeWindowSignal      Decimal     @default(0) @map("time_window_signal") @db.Decimal(4, 3)
+  employerConfirmSignal Decimal     @default(0) @map("employer_confirm_signal") @db.Decimal(4, 3)
+  status                ProofStatus @default(pending)
+  ruleVersion           String      @default("attn-v1") @map("rule_version") @db.VarChar(32)
+  createdAt             DateTime    @default(now()) @map("created_at")
+  updatedAt             DateTime    @updatedAt @map("updated_at")
+
+  application Application @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+
+  @@index([status, createdAt])
+  @@map("work_completion_proof")
 }

@@ -17,7 +17,7 @@ import { StubTrustAdapter } from './adapters/stub-trust.adapter';
 import { StubWelfareAdapter } from './adapters/stub-welfare.adapter';
 import { SimpleMobilityEstimateAdapter } from './adapters/simple-mobility-estimate.adapter';
 import { LogNotificationAdapter } from './adapters/log-notification.adapter';
-import { LogEventBusAdapter } from './adapters/log-event-bus.adapter';
+import { InProcessEventBusAdapter } from './adapters/in-process-event-bus.adapter';
 
 /**
  * MatchModule — Match (M4, 03_IMPL §M4.5).
@@ -46,7 +46,7 @@ import { LogEventBusAdapter } from './adapters/log-event-bus.adapter';
     { provide: WELFARE_PORT, useClass: StubWelfareAdapter },
     { provide: MOBILITY_ESTIMATE_PORT, useClass: SimpleMobilityEstimateAdapter },
     { provide: NOTIFICATION_PORT, useClass: LogNotificationAdapter },
-    { provide: EVENT_BUS_PORT, useClass: LogEventBusAdapter },
+    { provide: EVENT_BUS_PORT, useClass: InProcessEventBusAdapter },
   ],
   exports: [MatchService, ApplicationService],
 })

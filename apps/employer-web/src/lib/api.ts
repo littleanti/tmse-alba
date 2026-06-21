@@ -377,3 +377,83 @@ export function loadLastWage(): number | null {
   const n = Number(raw);
   return Number.isFinite(n) && n > 0 ? n : null;
 }
+
+/* ─────────────── 근무 완료 전자확인 (M5 attendance) ─────────────── */
+/*
+ * 백엔드 계약: 03_IMPL §M5.4.4·§M5.4.5 (attendance.controller.ts).
+ * 응답 키는 백엔드 서비스 View(CompletionConfirmResult·ProofView)와 1:1(camelCase).
+ * 구인자는 해당 공고 소유자만 호출 가능(403 타인). 멱등: 2회 호출도 200.
+ */
+
+export type ProofStatus =
+  | 'pending'
+  | 'pending_auto_retry'
+  | 'verified'
+  | 'rejected_or_no_show';
+
+export interface VerificationSignals {
+  qrNfc: number;
+  geofence: number;
+  timeWindow: number;
+  employerConfirm: number;
+}
+
+/** POST /v3/applications/{id}/completion-confirm 응답(CompletionConfirmResult). */
+export interface CompletionConfirmResponse {
+  applicationId: string;
+  employerConfirmRecorded: boolean;
+  proof: {
+    verificationScore: number;
+    status: Exclude<ProofStatus, 'pending'>;
+    signals: VerificationSignals;
+  };
+}
+
+/**
+ * POST /v3/applications/{id}/completion-confirm — 구인자 근무 완료 전자확인.
+ * 200(멱등): 2회 호출도 1회만 기록되고 동일 확인 상태 반환(T13).
+ * 403: 공고 소유자 아님, 404: 신청/공고 없음.
+ */
+export function completionConfirm(
+  applicationId: string,
+  confirmed: boolean,
+  note?: string,
+): Promise<CompletionConfirmResponse> {
+  return apiFetch<CompletionConfirmResponse>(
+    `/applications/${applicationId}/completion-confirm`,
+    {
+      method: 'POST',
+      auth: true,
+      body: JSON.stringify({
+        confirmed,
+        ...(note ? { note } : {}),
+        clientEventTime: new Date().toISOString(),
+      }),
+    },
+  );
+}
+
+/** GET /v3/applications/{id}/completion-proof 응답(ProofView, §M5.4.5). */
+export interface CompletionProofResponse {
+  applicationId: string;
+  status: ProofStatus;
+  verificationScore: number;
+  signals: VerificationSignals;
+  checkInEventId: string | null;
+  checkOutEventId: string | null;
+  ruleVersion: string;
+  createdAt: string;
+}
+
+/**
+ * GET /v3/applications/{id}/completion-proof — 출근 검증 증빙·신호 분해 조회.
+ * 확인 전 출근 신호 요약(QR/지오펜스/시간) 표시에 사용. 404: 증빙 미생성.
+ */
+export function getCompletionProof(
+  applicationId: string,
+): Promise<CompletionProofResponse> {
+  return apiFetch<CompletionProofResponse>(
+    `/applications/${applicationId}/completion-proof`,
+    { auth: true },
+  );
+}

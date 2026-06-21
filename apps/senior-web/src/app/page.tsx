@@ -61,6 +61,13 @@ export default function HomePage() {
             >
               🔎 골라서 일자리 찾기
             </Link>
+            <Link
+              href="/commute"
+              className="touch-btn secondary"
+              style={{ minHeight: '5rem', fontSize: '1.6rem', marginTop: '1rem' }}
+            >
+              🚌 통근·출근 (탑승 QR)
+            </Link>
           </section>
 
           <section aria-labelledby="profile-heading">
