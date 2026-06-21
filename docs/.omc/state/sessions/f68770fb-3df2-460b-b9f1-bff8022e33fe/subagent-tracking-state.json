@@ -1,0 +1,116 @@
+{
+  "agents": [
+    {
+      "agent_id": "a94ac59b2eecb54bd",
+      "agent_type": "workflow-subagent",
+      "started_at": "2026-06-16T15:08:45.831Z",
+      "parent_mode": "none",
+      "status": "completed",
+      "completed_at": "2026-06-16T15:11:27.297Z",
+      "duration_ms": 161466
+    },
+    {
+      "agent_id": "a81afed4755b6d34a",
+      "agent_type": "workflow-subagent",
+      "started_at": "2026-06-16T15:08:45.858Z",
+      "parent_mode": "none",
+      "status": "completed",
+      "completed_at": "2026-06-16T15:11:30.944Z",
+      "duration_ms": 165086
+    },
+    {
+      "agent_id": "a2adf5e20cea2958c",
+      "agent_type": "workflow-subagent",
+      "started_at": "2026-06-16T15:08:45.896Z",
+      "parent_mode": "none",
+      "status": "completed",
+      "completed_at": "2026-06-16T15:11:08.206Z",
+      "duration_ms": 142310
+    },
+    {
+      "agent_id": "a08db574eebfaf7de",
+      "agent_type": "workflow-subagent",
+      "started_at": "2026-06-16T15:08:45.926Z",
+      "parent_mode": "none",
+      "status": "completed",
+      "completed_at": "2026-06-16T15:11:50.154Z",
+      "duration_ms": 184228
+    },
+    {
+      "agent_id": "ad72bbfd216a73672",
+      "agent_type": "workflow-subagent",
+      "started_at": "2026-06-16T15:08:45.958Z",
+      "parent_mode": "none",
+      "status": "completed",
+      "completed_at": "2026-06-16T15:12:07.761Z",
+      "duration_ms": 201803
+    },
+    {
+      "agent_id": "a4875e27726ff99fc",
+      "agent_type": "workflow-subagent",
+      "started_at": "2026-06-16T15:08:46.021Z",
+      "parent_mode": "none",
+      "status": "completed",
+      "completed_at": "2026-06-16T15:12:08.693Z",
+      "duration_ms": 202672
+    },
+    {
+      "agent_id": "a6a4a0f55a002e1cc",
+      "agent_type": "workflow-subagent",
+      "started_at": "2026-06-16T15:08:45.843Z",
+      "parent_mode": "none",
+      "status": "completed",
+      "completed_at": "2026-06-16T15:11:46.936Z",
+      "duration_ms": 181093
+    },
+    {
+      "agent_id": "ab36f8f30aa256fc8",
+      "agent_type": "workflow-subagent",
+      "started_at": "2026-06-16T15:08:46.081Z",
+      "parent_mode": "none",
+      "status": "completed",
+      "completed_at": "2026-06-16T15:11:49.852Z",
+      "duration_ms": 183771
+    },
+    {
+      "agent_id": "a0d0ffc5e1c256abe",
+      "agent_type": "workflow-subagent",
+      "started_at": "2026-06-16T15:08:46.204Z",
+      "parent_mode": "none",
+      "status": "completed",
+      "completed_at": "2026-06-16T15:11:30.077Z",
+      "duration_ms": 163873
+    },
+    {
+      "agent_id": "a4500cb837898254f",
+      "agent_type": "workflow-subagent",
+      "started_at": "2026-06-16T15:08:46.264Z",
+      "parent_mode": "none",
+      "status": "completed",
+      "completed_at": "2026-06-16T15:11:25.670Z",
+      "duration_ms": 159406
+    },
+    {
+      "agent_id": "a7f927e9212fb1e2e",
+      "agent_type": "unknown",
+      "started_at": "2026-06-16T15:11:59.691Z",
+      "parent_mode": "none",
+      "status": "completed",
+      "completed_at": "2026-06-16T15:11:59.691Z",
+      "duration_ms": 0
+    },
+    {
+      "agent_id": "a7df42a65f0c42f1e",
+      "agent_type": "unknown",
+      "started_at": "2026-06-16T15:29:33.067Z",
+      "parent_mode": "none",
+      "status": "completed",
+      "completed_at": "2026-06-16T15:29:33.067Z",
+      "duration_ms": 0
+    }
+  ],
+  "total_spawned": 4,
+  "total_completed": 12,
+  "total_failed": 0,
+  "last_updated": "2026-06-16T15:29:33.185Z"
+}

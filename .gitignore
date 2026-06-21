@@ -1,0 +1,45 @@
+# Dependencies
+node_modules/
+.pnp/
+.pnp.js
+
+# Build outputs
+dist/
+build/
+.next/
+out/
+coverage/
+*.tsbuildinfo
+
+# Prisma
+prisma/*.db
+prisma/migrations/dev.db*
+
+# Env
+.env
+.env.local
+.env.*.local
+!.env.example
+
+# Logs
+*.log
+npm-debug.log*
+logs/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
+# Turborepo
+.turbo/
+
+# OMC / session state
+.omc/state/
+.omc/sessions/
+tmp/*.png
+tmp/*.pptx
+
+# Keep docs and bug reports tracked
+!docs/
