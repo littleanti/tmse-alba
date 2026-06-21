@@ -370,3 +370,121 @@ export function postVoiceIntent(
     body: JSON.stringify({ audioConsent: false, ...input }),
   });
 }
+
+/* ─────────────────────── 자동 매칭 (M4 /v3/match) ────────────────────── */
+/*
+ * 백엔드 계약: 03_IMPL §M4.4 (POST /v3/match/auto-search,
+ * POST /v3/jobs/{id}/apply). 응답 키는 백엔드 컨트롤러(match.controller.ts,
+ * application.controller.ts)와 1:1(snake_case) 매핑한다.
+ * time_window 는 'morning|afternoon|any'(백엔드 enum, evening 없음 — afternoon 로 합침).
+ * work_types 는 job.enums JOB_WORK_TYPES('harvest|sorting|cleaning|dishwashing|packing|etc').
+ */
+
+/** auto-search time_window — 백엔드 match.enums TIME_WINDOWS 와 동일. */
+export type MatchTimeWindow = 'morning' | 'afternoon' | 'any';
+
+/** auto-search 작업 유형 — 백엔드 job.enums JOB_WORK_TYPES 와 동일. */
+export type MatchWorkType =
+  | 'harvest'
+  | 'sorting'
+  | 'cleaning'
+  | 'dishwashing'
+  | 'packing'
+  | 'etc';
+
+/** POST /v3/match/auto-search 조건(슬롯 override, §M4.4.1). */
+export interface AutoSearchCriteria {
+  work_date?: string; // YYYY-MM-DD
+  time_window?: MatchTimeWindow;
+  work_types?: MatchWorkType[];
+  max_distance_m?: number;
+  needs_pickup?: boolean;
+  avoid_heavy_lift?: boolean;
+}
+
+export interface AutoSearchRequest {
+  voice_intent_id?: string;
+  criteria?: AutoSearchCriteria;
+  limit?: number; // 1~3, 기본 2
+}
+
+/** 후보 카드 6정보(일당·시간·작업·통근·작업강도·지급일) — §8.1. */
+export interface RecommendedJob {
+  job_id: string;
+  title?: string;
+  work_type?: string;
+  wage_per_day?: number;
+  work_date?: string;
+  start_time?: string;
+  end_time?: string;
+  work_intensity?: string;
+  pickup_required?: boolean;
+  payout_day?: string;
+  distance_m: number;
+}
+
+export interface ScoreBreakdown {
+  distance_score: number;
+  work_fit_score: number;
+  mobility_score: number;
+  schedule_score: number;
+  trust_score: number;
+  welfare_safety_score: number;
+}
+
+export interface MatchRecommendation {
+  recommendation_id: string | null;
+  rank: number;
+  job: RecommendedJob;
+  score: number;
+  breakdown: ScoreBreakdown;
+}
+
+export interface AutoSearchResponse {
+  recommendations: MatchRecommendation[];
+  shown_at: string;
+  elapsed_ms: number;
+}
+
+/**
+ * POST /v3/match/auto-search — 음성/명시 조건으로 후보 1~3개 자동 산출.
+ * voice_intent_id 있으면 그 슬롯 기준 + criteria override. 둘 다 없으면 프로필 폴백.
+ */
+export function autoSearch(req: AutoSearchRequest): Promise<AutoSearchResponse> {
+  return apiFetch<AutoSearchResponse>('/match/auto-search', {
+    method: 'POST',
+    auth: true,
+    body: JSON.stringify(req),
+  });
+}
+
+export type ApplicationStatus =
+  | 'applied'
+  | 'confirmed'
+  | 'cancelled'
+  | 'no_show'
+  | 'completed';
+
+export interface ApplyResponse {
+  application_id: string;
+  status: ApplicationStatus;
+  job_id: string;
+  applied_at: string;
+}
+
+/**
+ * POST /v3/jobs/{id}/apply — 후보 수락·원터치 신청.
+ * 201 신규 / 200 멱등(이미 활성 신청). 410 추천 만료, 409 정원 마감/공고 종료.
+ */
+export function applyToJob(
+  jobId: string,
+  recommendationId?: string | null,
+): Promise<ApplyResponse> {
+  return apiFetch<ApplyResponse>(`/jobs/${jobId}/apply`, {
+    method: 'POST',
+    auth: true,
+    body: JSON.stringify(
+      recommendationId ? { recommendation_id: recommendationId } : {},
+    ),
+  });
+}

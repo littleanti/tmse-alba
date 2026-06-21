@@ -316,6 +316,52 @@ export function closeJob(id: string, reason?: string): Promise<CloseJobResponse>
   });
 }
 
+/* ─────────────── 추천·확정 인원 (M4 /v3/jobs/{id}/recommendations) ─────────────── */
+/*
+ * 백엔드 계약: 03_IMPL §M4.4.4 (GET /v3/jobs/{id}/recommendations).
+ * 응답 키는 RecommendationsService(recommendations.service.ts)와 1:1(snake_case).
+ * 시니어 PII 는 마스킹(이름·연락처 비노출, trust_band 로 추상화).
+ */
+
+export type ApplicationStatus =
+  | 'applied'
+  | 'confirmed'
+  | 'cancelled'
+  | 'no_show'
+  | 'completed';
+
+export type TrustBand = 'low' | 'mid' | 'high';
+
+export interface RecommendationCandidate {
+  senior_masked_name: string;
+  rank: number;
+  score: number;
+  application_status: ApplicationStatus | 'none';
+  distance_m: number;
+  trust_band: TrustBand;
+}
+
+export interface JobRecommendationsResponse {
+  job_id: string;
+  headcount: number;
+  confirmed_count: number;
+  applied_count: number;
+  status: string;
+  candidates: RecommendationCandidate[];
+}
+
+/**
+ * GET /v3/jobs/{id}/recommendations — 구인자 추천 후보·확정 인원 현황.
+ * 본인 공고만(403 타인). 정원 충족 시 status='filled'.
+ */
+export function getJobRecommendations(
+  jobId: string,
+): Promise<JobRecommendationsResponse> {
+  return apiFetch<JobRecommendationsResponse>(`/jobs/${jobId}/recommendations`, {
+    auth: true,
+  });
+}
+
 /** 마지막 등록 일당 기억(1분 등록 프리필). */
 const LAST_WAGE_KEY = 'tmse_employer_last_wage';
 

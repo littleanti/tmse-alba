@@ -1,14 +1,17 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import {
   postVoiceIntent,
   type ConfirmationPayload,
   type ConfirmationQuestion,
   type ResolvedSlots,
   type VoiceIntentResponse,
+  type AutoSearchRequest,
   ApiError,
 } from '@/lib/api';
+import { slotsToCriteria } from '@/lib/matchCriteria';
 import { isSttSupported, startStt, type SttSession } from '@/lib/speech';
 import {
   speak,
@@ -75,7 +78,11 @@ function summarizeSlots(res: VoiceIntentResponse): string {
   return body ? `${body} 일을 찾고 있어요.` : '원하시는 일을 접수했어요.';
 }
 
+/** 음성 흐름 → 매칭 화면 인계용 sessionStorage 키(/match 와 동일). */
+const MATCH_REQUEST_KEY = 'tmse_match_request';
+
 export default function VoiceCapture() {
+  const router = useRouter();
   const [supported, setSupported] = useState(true);
   const [ttsOn, setTtsOn] = useState(true);
   const [micState, setMicState] = useState<MicState>('idle');
@@ -214,6 +221,21 @@ export default function VoiceCapture() {
     },
     [result, transcript, ttsOn],
   );
+
+  /** 확정된 음성 슬롯 → auto-search 조건으로 매칭 화면 인계(§M4.8.1 음성 연계). */
+  const handleFindJobs = useCallback(() => {
+    if (!result) return;
+    vibrate(HAPTIC.select);
+    const request: AutoSearchRequest = {
+      voice_intent_id: result.id,
+      criteria: slotsToCriteria(result.slots),
+      limit: 3,
+    };
+    if (typeof window !== 'undefined') {
+      window.sessionStorage.setItem(MATCH_REQUEST_KEY, JSON.stringify(request));
+    }
+    router.push('/match?auto=1');
+  }, [result, router]);
 
   const micLabel =
     micState === 'listening'
@@ -393,6 +415,22 @@ export default function VoiceCapture() {
             ✅
           </p>
           <p className="confirmed-text">{summarizeSlots(result)}</p>
+
+          {/* 일자리 찾기(매칭 화면 인계) — 일자리 검색 의도일 때만 */}
+          {result.intentType === 'job_search' && (
+            <button
+              type="button"
+              className="touch-btn apply-btn"
+              style={{ marginTop: '1.25rem' }}
+              onClick={handleFindJobs}
+            >
+              <span className="apply-icon" aria-hidden="true">
+                🔎
+              </span>
+              이 조건으로 일자리 찾기
+            </button>
+          )}
+
           <button
             type="button"
             className="touch-btn secondary"

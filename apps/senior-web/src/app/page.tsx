@@ -54,6 +54,13 @@ export default function HomePage() {
             >
               🎙️ 말로 일자리 찾기
             </Link>
+            <Link
+              href="/match"
+              className="touch-btn secondary"
+              style={{ minHeight: '5rem', fontSize: '1.6rem', marginTop: '1rem' }}
+            >
+              🔎 골라서 일자리 찾기
+            </Link>
           </section>
 
           <section aria-labelledby="profile-heading">

@@ -387,6 +387,167 @@ body {
   color: #c0392b;
 }
 
+/* ── M4 추천·확정 인원 화면 ── */
+
+/* 정원 진행바(confirmed_count / headcount) */
+.capacity {
+  margin: 0.5rem 0 1rem;
+}
+
+.capacity-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-bottom: 0.4rem;
+}
+
+.capacity-count {
+  font-size: 1.3rem;
+  font-weight: 800;
+}
+
+.capacity-bar {
+  height: 1rem;
+  border-radius: 999px;
+  background: var(--border);
+  overflow: hidden;
+}
+
+.capacity-fill {
+  height: 100%;
+  background: var(--accent);
+  border-radius: 999px;
+  transition: width 0.3s ease;
+}
+
+.capacity-fill.full {
+  background: #7c4dff;
+}
+
+@media (prefers-color-scheme: dark) {
+  .capacity-fill.full {
+    background: #b39ddb;
+  }
+}
+
+/* 정원 충족 알림 배너(job.filled 수신 표시) */
+.filled-banner {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.9rem 1.1rem;
+  border: 2px solid #7c4dff;
+  border-radius: 0.75rem;
+  background: rgba(124, 77, 255, 0.08);
+  font-weight: 700;
+  margin-bottom: 1rem;
+}
+
+/* 후보 리스트(마스킹 이름·거리·신뢰밴드·상태) */
+.cand-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.cand-row {
+  display: grid;
+  grid-template-columns: 2.2rem 1fr auto;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem 0.9rem;
+  border: 2px solid var(--border);
+  border-radius: 0.6rem;
+}
+
+.cand-row.confirmed {
+  border-color: var(--accent);
+  background: rgba(10, 125, 44, 0.06);
+}
+
+.cand-rank {
+  font-size: 1.1rem;
+  font-weight: 800;
+  text-align: center;
+  color: var(--muted);
+}
+
+.cand-main {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  min-width: 0;
+}
+
+.cand-name {
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+
+.cand-meta {
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+
+.cand-badges {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.3rem;
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  padding: 0.2rem 0.6rem;
+  border-radius: 999px;
+  border: 2px solid var(--border);
+  font-size: 0.8rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.badge.app-confirmed {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.badge.app-applied {
+  border-color: #b07a00;
+  color: #8a6100;
+}
+
+@media (prefers-color-scheme: dark) {
+  .badge.app-applied {
+    color: #ffc04d;
+  }
+}
+
+.badge.trust-high {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.badge.trust-mid {
+  border-color: var(--border);
+  color: var(--muted);
+}
+.badge.trust-low {
+  border-color: #c0392b;
+  color: #c0392b;
+}
+
+.reco-empty {
+  border: 2px dashed var(--border);
+  border-radius: 0.6rem;
+  padding: 1.5rem 1rem;
+  text-align: center;
+  color: var(--muted);
+}
+
 /* 탭 전환 */
 .tabs {
   display: flex;
