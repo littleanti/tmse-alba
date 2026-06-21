@@ -26,5 +26,13 @@ export default tseslint.config(
       '@typescript-eslint/explicit-module-boundary-types': 'off',
     },
   },
+  {
+    // 테스트 파일은 모킹/픽스처 특성상 any 사용이 관용적이므로 해당 규칙만 완화한다.
+    // 프로덕션 코드는 위 설정대로 엄격하게 유지된다.
+    files: ['**/*.spec.ts', '**/*.test.ts', 'test/**/*.ts'],
+    rules: {
+      '@typescript-eslint/no-explicit-any': 'off',
+    },
+  },
   prettierConfig,
 );

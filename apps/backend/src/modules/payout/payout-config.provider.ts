@@ -25,7 +25,7 @@ export function resolveGatewayMode(config: ConfigService): 'mock' {
   const mode = config.get<string>('PAYOUT_GATEWAY') ?? 'mock';
   if (mode !== 'mock') {
     // 실연동 차단: 본 마일스톤은 Mock 만 허용.
-    // eslint-disable-next-line no-console
+     
     console.warn(`PAYOUT_GATEWAY=${mode} 무시 — 전자금융 규제 게이트 전까지 mock 으로 강제합니다.`);
   }
   return 'mock';
