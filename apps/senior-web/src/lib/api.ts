@@ -1,60 +1,255 @@
 /**
- * 백엔드 API 클라이언트 base (시니어 PWA).
- * M0: fetch 래퍼 + /v3/health 핑. 인증 토큰 주입 자리는 M1.
+ * 백엔드 API 클라이언트 (시니어 PWA, M1 인증·프로필 연동).
+ *
+ * - 토큰 저장/주입(헤더) 로직 포함(권한 분리 데모용).
+ * - 백엔드 계약: 03_IMPL §M1.4 (POST /v3/auth/otp · /verify, GET /v3/me,
+ *   PUT /v3/me/senior-profile, PUT /v3/me/payout-account).
+ * - 외부 의존성(OTP 발송)은 백엔드 MockOtpSender 뒤 — 고정코드 000000.
  */
 
 export const API_BASE_URL: string =
   process.env.NEXT_PUBLIC_API_BASE_URL ?? 'http://localhost:3000/v3';
 
-export interface HealthIndicator {
-  status: 'up' | 'down';
-  message?: string;
+/* ────────────────────────────── 토큰 저장 ────────────────────────────── */
+
+const ACCESS_KEY = 'tmse_senior_access';
+const REFRESH_KEY = 'tmse_senior_refresh';
+
+export function saveTokens(accessToken: string, refreshToken?: string): void {
+  if (typeof window === 'undefined') return;
+  window.localStorage.setItem(ACCESS_KEY, accessToken);
+  if (refreshToken) window.localStorage.setItem(REFRESH_KEY, refreshToken);
 }
 
-export interface HealthResponse {
-  status: string;
-  info?: Record<string, HealthIndicator>;
-  error?: Record<string, HealthIndicator>;
-  details?: Record<string, HealthIndicator>;
-  version?: string;
-  env?: string;
+export function getAccessToken(): string | null {
+  if (typeof window === 'undefined') return null;
+  return window.localStorage.getItem(ACCESS_KEY);
 }
+
+export function getRefreshToken(): string | null {
+  if (typeof window === 'undefined') return null;
+  return window.localStorage.getItem(REFRESH_KEY);
+}
+
+export function clearTokens(): void {
+  if (typeof window === 'undefined') return;
+  window.localStorage.removeItem(ACCESS_KEY);
+  window.localStorage.removeItem(REFRESH_KEY);
+}
+
+export function isAuthenticated(): boolean {
+  return !!getAccessToken();
+}
+
+/* ────────────────────────────── fetch 래퍼 ───────────────────────────── */
 
 export class ApiError extends Error {
   constructor(
     message: string,
     readonly status?: number,
+    readonly body?: unknown,
   ) {
     super(message);
     this.name = 'ApiError';
   }
 }
 
+export interface ApiFetchOptions extends RequestInit {
+  /** true 면 저장된 access 토큰을 Authorization 헤더로 주입. */
+  auth?: boolean;
+}
+
 export async function apiFetch<T>(
   path: string,
-  init?: RequestInit,
+  options: ApiFetchOptions = {},
 ): Promise<T> {
+  const { auth, headers, ...init } = options;
   const url = path.startsWith('http')
     ? path
     : `${API_BASE_URL}${path.startsWith('/') ? path : `/${path}`}`;
 
+  const mergedHeaders: Record<string, string> = {
+    'Content-Type': 'application/json',
+    ...(headers as Record<string, string> | undefined),
+  };
+
+  if (auth) {
+    const token = getAccessToken();
+    if (token) mergedHeaders.Authorization = `Bearer ${token}`;
+  }
+
   const res = await fetch(url, {
     ...init,
-    headers: {
-      'Content-Type': 'application/json',
-      // TODO(M1): Authorization: `Bearer ${token}`
-      ...init?.headers,
-    },
+    headers: mergedHeaders,
     cache: 'no-store',
   });
 
   if (!res.ok) {
-    throw new ApiError(`request failed: ${res.status}`, res.status);
+    let body: unknown;
+    try {
+      body = await res.json();
+    } catch {
+      body = undefined;
+    }
+    throw new ApiError(
+      describeError(res.status),
+      res.status,
+      body,
+    );
   }
 
+  if (res.status === 204) return undefined as T;
   return (await res.json()) as T;
+}
+
+/** 시니어가 이해할 수 있는 한국어 오류 메시지로 변환. */
+function describeError(status: number): string {
+  switch (status) {
+    case 400:
+      return '입력한 정보를 다시 확인해 주세요.';
+    case 401:
+      return '로그인이 필요합니다. 다시 인증해 주세요.';
+    case 403:
+      return '이 기능을 사용할 권한이 없습니다.';
+    case 404:
+      return '인증 요청을 찾을 수 없습니다. 다시 시도해 주세요.';
+    case 410:
+      return '인증번호가 만료되었습니다. 다시 받아 주세요.';
+    case 423:
+      return '인증 시도가 너무 많습니다. 잠시 후 다시 시도해 주세요.';
+    case 429:
+      return '요청이 너무 잦습니다. 잠시 후 다시 시도해 주세요.';
+    default:
+      return `연결에 실패했습니다. (오류 ${status})`;
+  }
+}
+
+/* ────────────────────────────── Health ───────────────────────────────── */
+
+export interface HealthResponse {
+  status: string;
+  version?: string;
+  env?: string;
 }
 
 export function getHealth(): Promise<HealthResponse> {
   return apiFetch<HealthResponse>('/health');
+}
+
+/* ───────────────────────────── 인증 (M1) ─────────────────────────────── */
+
+export type AppRole = 'senior' | 'employer' | 'agency_admin';
+export type AuthStatusValue = 'pending' | 'verified' | 'suspended';
+
+export interface RequestOtpResponse {
+  requestId: string;
+  expiresInSec: number;
+  channel: string;
+}
+
+export interface AuthUser {
+  id: string;
+  role: AppRole;
+  authStatus: AuthStatusValue;
+}
+
+export interface VerifyOtpResponse {
+  accessToken: string;
+  refreshToken: string;
+  tokenType: string;
+  expiresInSec: number;
+  user: AuthUser;
+  isNewUser: boolean;
+}
+
+/** POST /v3/auth/otp — 인증번호 발송 요청. */
+export function requestOtp(
+  phone: string,
+  role: AppRole = 'senior',
+): Promise<RequestOtpResponse> {
+  return apiFetch<RequestOtpResponse>('/auth/otp', {
+    method: 'POST',
+    body: JSON.stringify({ phone, role }),
+  });
+}
+
+/** POST /v3/auth/verify — 인증번호 검증 → 토큰 발급. 성공 시 토큰 저장. */
+export async function verifyOtp(
+  requestId: string,
+  code: string,
+): Promise<VerifyOtpResponse> {
+  const result = await apiFetch<VerifyOtpResponse>('/auth/verify', {
+    method: 'POST',
+    body: JSON.stringify({ requestId, code }),
+  });
+  saveTokens(result.accessToken, result.refreshToken);
+  return result;
+}
+
+/* ───────────────────────── 프로필 (M1 /v3/me) ────────────────────────── */
+
+export interface TimeWindow {
+  day: 'mon' | 'tue' | 'wed' | 'thu' | 'fri' | 'sat' | 'sun';
+  from: string;
+  to: string;
+}
+
+export type MobilityPreference = 'walk' | 'pickup_required' | 'pickup_ok';
+
+export interface AccessibilityNeeds {
+  largeTouch?: boolean;
+  highContrast?: boolean;
+  talkback?: boolean;
+}
+
+export interface SeniorProfile {
+  homeLat?: number | null;
+  homeLng?: number | null;
+  preferredTimeWindows?: TimeWindow[];
+  avoidWorkTypes?: string[];
+  mobilityPreference?: MobilityPreference;
+  accessibilityNeeds?: AccessibilityNeeds;
+  fontScale?: number;
+  ttsEnabled?: boolean;
+  payoutAccountRegistered?: boolean;
+}
+
+export interface MeResponse {
+  id: string;
+  role: AppRole;
+  name: string | null;
+  authStatus: AuthStatusValue;
+  seniorProfile?: SeniorProfile;
+}
+
+/** GET /v3/me — 내 정보(본인 스코프). */
+export function getMe(): Promise<MeResponse> {
+  return apiFetch<MeResponse>('/me', { auth: true });
+}
+
+export interface UpdateSeniorProfileInput {
+  homeLat?: number;
+  homeLng?: number;
+  preferredTimeWindows?: TimeWindow[];
+  avoidWorkTypes?: string[];
+  mobilityPreference?: MobilityPreference;
+  accessibilityNeeds?: AccessibilityNeeds;
+  fontScale?: number;
+  ttsEnabled?: boolean;
+}
+
+export interface UpdateSeniorProfileResponse {
+  updated: boolean;
+  authStatus: AuthStatusValue;
+}
+
+/** PUT /v3/me/senior-profile — 선호시간/회피작업/통근/접근성/글꼴배율/TTS 저장. */
+export function updateSeniorProfile(
+  input: UpdateSeniorProfileInput,
+): Promise<UpdateSeniorProfileResponse> {
+  return apiFetch<UpdateSeniorProfileResponse>('/me/senior-profile', {
+    method: 'PUT',
+    auth: true,
+    body: JSON.stringify(input),
+  });
 }

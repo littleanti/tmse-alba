@@ -21,22 +21,110 @@ enum UserRole {
 }
 
 enum AuthStatus {
-  pending // 인증 진행 전/중
-  verified // 본인인증 완료
+  pending // 인증 진행 전/중 (= 명세의 pending_profile)
+  verified // 본인인증 완료 (= 명세의 active; 프로필 첫 저장 시 전이)
   suspended // 정지
+}
+
+enum AgencyType {
+  local_gov
+  center
+  nh
+  welfare_org
+}
+
+enum PayoutMethod {
+  bank_transfer
+  prepaid
+  agency_settle
 }
 
 model User {
   id         String     @id @default(uuid()) @db.Uuid
   role       UserRole
-  name       String     @db.VarChar(100)
+  name       String?    @db.VarChar(100) // OTP 가입 직후엔 이름 미입력 가능
   phone      String     @unique @db.VarChar(20) // E.164 정규화 저장
   birthYear  Int?       @map("birth_year") // 시니어 연령 계산용, nullable
   authStatus AuthStatus @default(pending) @map("auth_status")
+  agencyId   String?    @map("agency_id") @db.Uuid // agency_admin 소속(nullable)
   createdAt  DateTime   @default(now()) @map("created_at")
   updatedAt  DateTime   @updatedAt @map("updated_at")
+
+  agency          Agency?          @relation(fields: [agencyId], references: [id])
+  seniorProfile   SeniorProfile?
+  employerProfile EmployerProfile?
 
   @@index([role])
   @@index([authStatus])
   @@map("users")
+}
+
+/// 기관 (M1 소유). agency_admin 사용자가 소속된다.
+model Agency {
+  id         String     @id @default(uuid()) @db.Uuid
+  name       String     @db.VarChar(120)
+  type       AgencyType
+  regionCode String     @map("region_code") @db.VarChar(20)
+  createdAt  DateTime   @default(now()) @map("created_at")
+
+  members User[]
+
+  @@index([regionCode])
+  @@map("agency")
+}
+
+/// 시니어 프로필 (M1 소유) — user_id PK(1:1).
+/// home_loc 은 PostGIS geography(Point,4326) 이나, 이 환경(DB 없음)에서는
+/// 좌표를 위/경도 숫자 컬럼으로 보관한다(거리 계산은 순수 함수로 분리, M4 에서 사용).
+model SeniorProfile {
+  userId               String   @id @map("user_id") @db.Uuid
+  homeLat              Float?   @map("home_lat")
+  homeLng              Float?   @map("home_lng")
+  preferredTimeWindows Json     @default("[]") @map("preferred_time_windows") // [{day,from,to}]
+  avoidWorkTypes       String[] @default([]) @map("avoid_work_types") // ['heavy_lift','climb']
+  mobilityPreference   String   @default("pickup_ok") @map("mobility_preference") // walk|pickup_required|pickup_ok
+  accessibilityNeeds   Json     @default("{}") @map("accessibility_needs") // {largeTouch,highContrast,talkback}
+  welfareFlags         Json     @default("{}") @map("welfare_flags")
+  payoutAccountRef     String?  @map("payout_account_ref") @db.VarChar(128) // 토큰 참조(원문 비저장)
+  ttsEnabled           Boolean  @default(true) @map("tts_enabled")
+  fontScale            Float    @default(1.0) @map("font_scale") // 1.0~2.0
+  updatedAt            DateTime @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("senior_profile")
+}
+
+/// 구인자 프로필 (M1 소유) — user_id PK(1:1).
+model EmployerProfile {
+  userId          String       @id @map("user_id") @db.Uuid
+  businessName    String       @map("business_name") @db.VarChar(120)
+  businessRegNo   String?      @map("business_reg_no") @db.VarChar(20)
+  bizType         String?      @map("biz_type") @db.VarChar(40)
+  defaultSiteLat  Float?       @map("default_site_lat")
+  defaultSiteLng  Float?       @map("default_site_lng")
+  payoutMethod    PayoutMethod @default(bank_transfer) @map("payout_method")
+  updatedAt       DateTime     @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("employer_profile")
+}
+
+/// 감사 이벤트 (M9 에서 전 구간 확장, M1 은 인증·프로필·계좌 이벤트만 기록).
+/// payload 는 PII 마스킹/해시 후 저장한다(평문 PII 비저장).
+model AuditEvent {
+  id            String   @id @default(uuid()) @db.Uuid
+  actor         String?  @db.VarChar(64) // 행위 주체 user id(없으면 system)
+  eventType     String   @map("event_type") @db.VarChar(80) // e.g. auth.verify.success
+  entity        String   @db.VarChar(40) // e.g. user
+  entityId      String?  @map("entity_id") @db.VarChar(64)
+  payloadHash   String?  @map("payload_hash") @db.VarChar(64) // SHA-256(payload)
+  payload       Json     @default("{}") // PII 마스킹된 메타데이터
+  correlationId String?  @map("correlation_id") @db.VarChar(64)
+  createdAt     DateTime @default(now()) @map("created_at")
+
+  @@index([eventType])
+  @@index([entity, entityId])
+  @@map("audit_event")
 }
