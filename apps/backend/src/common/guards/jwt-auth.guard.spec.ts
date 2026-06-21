@@ -41,7 +41,7 @@ describe('JwtAuthGuard', () => {
     await expect(guard.canActivate(makeContext(req))).rejects.toThrow(UnauthorizedException);
   });
 
-  it('유효한 토큰이면 req.user 를 채우고 통과한다', async () => {
+  it('유효한 토큰이면 req.user 를 채우고 통과한다(agencyId 없으면 null)', async () => {
     const jwt = {
       verifyAsync: jest.fn().mockResolvedValue({ sub: 'user-1', role: 'employer' }),
     } as unknown as JwtService;
@@ -49,7 +49,20 @@ describe('JwtAuthGuard', () => {
     const req: FakeReq = { headers: { authorization: 'Bearer good.token.here' } };
 
     await expect(guard.canActivate(makeContext(req))).resolves.toBe(true);
-    expect(req.user).toEqual({ id: 'user-1', role: 'employer' });
+    expect(req.user).toEqual({ id: 'user-1', role: 'employer', agencyId: null });
+  });
+
+  it('토큰에 agencyId 가 있으면 req.user 에 전달한다(M8 기관 스코프)', async () => {
+    const jwt = {
+      verifyAsync: jest
+        .fn()
+        .mockResolvedValue({ sub: 'admin-1', role: 'agency_admin', agencyId: 'agency-12' }),
+    } as unknown as JwtService;
+    const guard = new JwtAuthGuard(makeReflector(false), jwt);
+    const req: FakeReq = { headers: { authorization: 'Bearer good.token.here' } };
+
+    await expect(guard.canActivate(makeContext(req))).resolves.toBe(true);
+    expect(req.user).toEqual({ id: 'admin-1', role: 'agency_admin', agencyId: 'agency-12' });
   });
 
   it('만료/위조 토큰이면 401 invalid token', async () => {

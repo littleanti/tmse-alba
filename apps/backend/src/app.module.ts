@@ -23,6 +23,7 @@ import { WelfareModule } from './modules/welfare/welfare.module';
 import { PayoutModule } from './modules/payout/payout.module';
 import { TrustModule } from './modules/trust/trust.module';
 import { B2gModule } from './modules/b2g/b2g.module';
+import { DashboardModule } from './modules/dashboard/dashboard.module';
 import { NotificationModule } from './modules/notification/notification.module';
 import { AuditModule } from './modules/audit/audit.module';
 
@@ -60,6 +61,7 @@ import { AuditModule } from './modules/audit/audit.module';
     PayoutModule,
     TrustModule,
     B2gModule,
+    DashboardModule,
     NotificationModule,
     AuditModule,
   ],

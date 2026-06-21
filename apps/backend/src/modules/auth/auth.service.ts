@@ -138,7 +138,7 @@ export class AuthService {
       });
     }
 
-    const tokens = this.issueTokens(user.id, user.role, user.authStatus);
+    const tokens = this.issueTokens(user.id, user.role, user.authStatus, user.agencyId);
     await this.audit.record('auth.verify.success', 'user', user.id, { isNewUser }, user.id);
 
     return {
@@ -148,10 +148,18 @@ export class AuthService {
     };
   }
 
-  /** access(15m) + refresh(14d, 회전) 발급. */
-  issueTokens(userId: string, role: UserRole, authStatus: AuthStatus): IssuedTokens {
+  /**
+   * access(15m) + refresh(14d, 회전) 발급.
+   * agency_admin 의 기관 스코프(M8 대시보드 가드)를 위해 agencyId 를 access 토큰에 담는다(있으면).
+   */
+  issueTokens(
+    userId: string,
+    role: UserRole,
+    authStatus: AuthStatus,
+    agencyId?: string | null,
+  ): IssuedTokens {
     const accessToken = this.jwt.sign(
-      { sub: userId, role, authStatus },
+      { sub: userId, role, authStatus, ...(agencyId ? { agencyId } : {}) },
       { expiresIn: ACCESS_TTL_SEC },
     );
     const refreshToken = this.jwt.sign(
@@ -178,6 +186,6 @@ export class AuthService {
       throw new UnauthorizedException('user suspended');
     }
     // 새 access + 새 refresh 발급(회전).
-    return this.issueTokens(user.id, user.role, user.authStatus);
+    return this.issueTokens(user.id, user.role, user.authStatus, user.agencyId);
   }
 }

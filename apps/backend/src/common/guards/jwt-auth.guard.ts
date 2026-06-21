@@ -14,6 +14,7 @@ import type { AppRole } from '../decorators/roles.decorator';
 interface JwtPayload {
   sub: string;
   role: AppRole;
+  agencyId?: string | null;
 }
 
 interface RequestWithUser extends Request {
@@ -45,7 +46,7 @@ export class JwtAuthGuard implements CanActivate {
 
     try {
       const payload = await this.jwt.verifyAsync<JwtPayload>(token);
-      req.user = { id: payload.sub, role: payload.role };
+      req.user = { id: payload.sub, role: payload.role, agencyId: payload.agencyId ?? null };
       return true;
     } catch {
       throw new UnauthorizedException('invalid token');

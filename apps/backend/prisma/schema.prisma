@@ -634,3 +634,40 @@ model RiskSignal {
   @@index([severity, type])
   @@map("risk_signal")
 }
+
+// ───────────────────────── M8 — 기관 관제 대시보드 (B2G / Dashboard) ─────────────────────────
+// 03_IMPL §M8.3. 소유 테이블: dashboard_metric (이 1종만 M8 소유).
+// 그 외 테이블(application/job/payout/risk_signal/b2g_program ...)은 이름으로만 참조하며 재정의하지 않는다.
+// 지표 산출식(분자/분모)은 코드 순수 함수(metrics.calc.ts/budget.calc.ts)가 단일 출처이며,
+// 집계 파이프라인이 (agency_id, program_id, metric_key, period) 단위로 멱등 upsert 한다.
+
+/// 기간 유형 (M8 소유, 03_IMPL §M8.3).
+enum DashboardPeriodType {
+  realtime
+  daily
+  monthly
+  quarterly
+}
+
+/// 기관·사업·기간 단위 지표 스냅샷 (M8 소유, 03_IMPL §M8.3).
+/// (agency_id, program_id, metric_key, period_type, period_start, period_end) 유니크로 멱등 upsert.
+/// program_id IS NULL = 기관 전체 롤업(partial unique index 로 멱등성 보강).
+model DashboardMetric {
+  id          String              @id @default(uuid()) @db.Uuid
+  agencyId    String              @map("agency_id") @db.Uuid // M1 agency 참조
+  programId   String?             @map("program_id") @db.Uuid // NULL = 기관 전체 합산
+  metricKey   String              @map("metric_key") @db.VarChar(64) // §M8.5.2 지표 키
+  metricValue Decimal             @map("metric_value") @db.Decimal(18, 4) // 비율 0~1 / 카운트 / 금액(원)
+  numerator   Decimal?            @db.Decimal(18, 4) // 정합성·드릴다운용 분자
+  denominator Decimal?            @db.Decimal(18, 4) // 정합성·드릴다운용 분모
+  periodType  DashboardPeriodType @map("period_type")
+  periodStart DateTime            @map("period_start")
+  periodEnd   DateTime            @map("period_end")
+  ruleVersion String?             @map("rule_version") @db.VarChar(32) // 금액 지표 산출 시 적용 룰 버전 스냅샷
+  generatedAt DateTime            @default(now()) @map("generated_at")
+
+  @@unique([agencyId, programId, metricKey, periodType, periodStart, periodEnd], name: "uq_dashboard_metric")
+  @@index([agencyId, programId, periodType, periodStart(sort: Desc)], name: "idx_dashboard_metric_lookup")
+  @@index([metricKey, periodStart(sort: Desc)], name: "idx_dashboard_metric_key")
+  @@map("dashboard_metric")
+}

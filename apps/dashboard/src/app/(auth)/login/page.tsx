@@ -2,102 +2,127 @@
 
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
+import { requestOtp, verifyOtp, ApiError } from '@/lib/api';
 
 /**
- * 로그인 폼 (03_IMPL §10.2). M1 연동 전까지 제출은 더미 처리하고
- * 보호 레이아웃(/dashboard)으로 이동한다.
+ * agency_admin 로그인 (M1 JWT 연동, 03_IMPL §M1.4).
+ * OTP 발송(/auth/otp role=agency_admin) → 검증(/auth/verify) → 토큰 저장 → /dashboard.
+ * Mock 백엔드 고정코드 000000. 검증 후 역할이 agency_admin 이 아니면 거부.
  */
 export default function LoginPage() {
   const router = useRouter();
-  const [identifier, setIdentifier] = useState('');
-  const [password, setPassword] = useState('');
+  const [step, setStep] = useState<'phone' | 'code'>('phone');
+  const [phone, setPhone] = useState('');
+  const [requestId, setRequestId] = useState('');
+  const [code, setCode] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
 
-  function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
+  async function handleRequest(e: React.FormEvent) {
     e.preventDefault();
-    // TODO(M1): 실제 인증(OTP→JWT). 현재는 더미 통과.
-    if (typeof document !== 'undefined') {
-      document.cookie = 'tmse_dummy_session=1; path=/';
+    setError('');
+    if (phone.replace(/\D/g, '').length < 9) {
+      setError('휴대폰 번호를 정확히 입력해 주세요.');
+      return;
     }
-    router.push('/dashboard');
+    setBusy(true);
+    try {
+      const res = await requestOtp(phone.trim());
+      setRequestId(res.requestId);
+      setStep('code');
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : '인증번호 발송 실패');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleVerify(e: React.FormEvent) {
+    e.preventDefault();
+    setError('');
+    if (!/^\d{6}$/.test(code)) {
+      setError('인증번호 6자리를 입력해 주세요.');
+      return;
+    }
+    setBusy(true);
+    try {
+      const res = await verifyOtp(requestId, code);
+      if (res.user.role !== 'agency_admin') {
+        setError('기관 담당자 계정만 접속할 수 있습니다.');
+        setBusy(false);
+        return;
+      }
+      router.push('/dashboard');
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : '인증 실패');
+    } finally {
+      setBusy(false);
+    }
   }
 
   return (
-    <main
-      style={{
-        minHeight: '100vh',
-        display: 'grid',
-        placeItems: 'center',
-        padding: '1.5rem',
-      }}
-    >
-      <section className="panel" style={{ width: '100%', maxWidth: 380 }}>
-        <h1 style={{ marginTop: 0, fontSize: '1.5rem' }}>
-          틈새알바 기관 관제
-        </h1>
-        <p style={{ color: 'var(--muted)', marginTop: 0 }}>
-          로그인 (M0 더미 — 인증은 M1 연동)
+    <main style={{ minHeight: '100vh', display: 'grid', placeItems: 'center', padding: '1.5rem' }}>
+      <section className="panel" style={{ width: '100%', maxWidth: 400 }}>
+        <h1 style={{ marginTop: 0, fontSize: '1.5rem' }}>틈새알바 기관 관제</h1>
+        <p className="muted" style={{ marginTop: 0 }}>
+          기관 담당자(agency_admin) 로그인 — 휴대폰 인증
         </p>
-        <form onSubmit={handleSubmit}>
-          <label
-            htmlFor="identifier"
-            style={{ display: 'block', marginBottom: 4 }}
-          >
-            이메일 또는 휴대폰
-          </label>
-          <input
-            id="identifier"
-            name="identifier"
-            type="text"
-            autoComplete="username"
-            value={identifier}
-            onChange={(e) => setIdentifier(e.target.value)}
-            style={inputStyle}
-          />
 
-          <label
-            htmlFor="password"
-            style={{ display: 'block', margin: '12px 0 4px' }}
-          >
-            비밀번호
-          </label>
-          <input
-            id="password"
-            name="password"
-            type="password"
-            autoComplete="current-password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            style={inputStyle}
-          />
+        {step === 'phone' ? (
+          <form onSubmit={handleRequest}>
+            <label htmlFor="phone" style={{ display: 'block', marginBottom: 4 }}>
+              담당자 휴대폰 번호
+            </label>
+            <input
+              id="phone"
+              className="input"
+              style={{ width: '100%' }}
+              type="tel"
+              inputMode="numeric"
+              autoComplete="tel"
+              placeholder="010-1234-5678"
+              value={phone}
+              onChange={(e) => setPhone(e.target.value)}
+            />
+            <button type="submit" className="btn" style={{ width: '100%', marginTop: 16 }} disabled={busy}>
+              {busy ? '보내는 중…' : '인증번호 받기'}
+            </button>
+          </form>
+        ) : (
+          <form onSubmit={handleVerify}>
+            <label htmlFor="otp" style={{ display: 'block', marginBottom: 4 }}>
+              인증번호 6자리 (개발용 고정코드 000000)
+            </label>
+            <input
+              id="otp"
+              className="input"
+              style={{ width: '100%', letterSpacing: '0.3em' }}
+              type="text"
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              maxLength={6}
+              value={code}
+              onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+            />
+            <button type="submit" className="btn" style={{ width: '100%', marginTop: 16 }} disabled={busy}>
+              {busy ? '확인 중…' : '인증하고 시작하기'}
+            </button>
+            <button
+              type="button"
+              className="btn secondary"
+              style={{ width: '100%', marginTop: 8 }}
+              onClick={() => setStep('phone')}
+              disabled={busy}
+            >
+              번호 다시 입력
+            </button>
+          </form>
+        )}
 
-          <button type="submit" style={buttonStyle}>
-            로그인
-          </button>
-        </form>
+        <p className="status-err" role="alert" aria-live="assertive" style={{ minHeight: '1.4rem', marginTop: 14, fontWeight: 600 }}>
+          {error}
+        </p>
       </section>
     </main>
   );
 }
-
-const inputStyle: React.CSSProperties = {
-  width: '100%',
-  padding: '10px 12px',
-  borderRadius: 8,
-  border: '1px solid var(--border)',
-  background: '#0b1220',
-  color: 'var(--fg)',
-  fontSize: '1rem',
-};
-
-const buttonStyle: React.CSSProperties = {
-  width: '100%',
-  marginTop: 20,
-  padding: '12px',
-  borderRadius: 8,
-  border: 'none',
-  background: 'var(--accent)',
-  color: '#04263a',
-  fontSize: '1rem',
-  fontWeight: 700,
-  cursor: 'pointer',
-};

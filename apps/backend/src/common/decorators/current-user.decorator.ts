@@ -5,6 +5,8 @@ import type { AppRole } from './roles.decorator';
 export interface AuthUser {
   id: string;
   role: AppRole;
+  /** agency_admin 소속 기관(기관 스코프 가드, M8). 그 외 역할은 보통 null. */
+  agencyId?: string | null;
 }
 
 interface RequestWithUser extends Request {
