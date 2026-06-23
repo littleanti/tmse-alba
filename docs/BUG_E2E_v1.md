@@ -192,3 +192,30 @@ authStatus:"verified", agencyId:"test-agency"}`)를 브라우저 localStorage(`t
 - 로그인/보호레이아웃 렌더 PASS, 콘솔 에러 0(앱 기인).
 - agency_admin 정식 OTP 로그인 **BLOCKED**(BUG-001, 재시작 대기). 검증 규칙상 서버 재시작 금지 → 운영자 재시작 후 통과 예상.
 - 대시보드 5개 엔드포인트/6개 화면은 dev JWT 우회로 **정상 동작 + 빈 상태 UI 정상** 확인(에러 화면 아님).
+
+---
+
+## 2026-06-23 — 추가 조사: 대시보드 "로그인 후 되튐"의 정정된 원인
+
+### 정정 (Correction)
+처음엔 "로그인 후 /dashboard → /login 되튐 = 토큰 persist/read 버그"로 의심했으나,
+브라우저로 재현·계측한 결과 **토큰 저장/가드는 정상**이다. 유효 토큰이 localStorage(`tmse_agency_access`)에
+있으면 `(protected)/layout.tsx` 가드는 되튕기지 않고 `/dashboard`가 정상 렌더된다.
+앞서 본 되튐은 **자동화 입력 아티팩트**(코드 입력칸이 빈 채 제출 → `handleVerify`의 클라이언트 검증
+'인증번호 6자리를 입력해 주세요'로 /login 유지)였고, 제품 버그가 아니다.
+
+### 실제 원인 (Root cause)
+재현된 실제 차단은 **403 "이 기관의 데이터에 접근할 권한이 없습니다"** 이다.
+- `User.agencyId` 는 nullable. `dashboard.controller`의 `requireAgency(user)` 는 `agencyId == null` 이면 403(설계상 기관 스코프 격리, 단위테스트 `agencyId 미보유 → 403` 존재).
+- OTP로 갓 생성된 `agency_admin` 은 `agencyId = null` → 모든 대시보드 엔드포인트 403.
+- `agencyId` 는 발급 시 access 토큰 페이로드에 포함된다(`auth.service.issueTokens`). 따라서 사용자→기관 연결 후에는 **재로그인**해야 스코프 토큰을 받는다.
+- 또한 데모 데이터(Agency·B2GProgram)가 없어 화면에 보여줄 내용도 없다.
+
+→ 즉 **코드 버그가 아니라 프로비저닝/시드 공백**이다. 대시보드를 로그인해서 보려면
+   (1) Agency 생성, (2) 해당 `agency_admin` 사용자의 `agencyId` 연결, (3) 최소 B2GProgram 시드, (4) 재로그인이 필요하다.
+
+### 수정안 (Fix)
+- dev 시드 스크립트(`apps/backend/prisma/seed-dev.ts`) + `npm run seed:dev` 추가:
+  데모 Agency + B2GProgram upsert, 그리고 dev agency_admin(전화번호 고정)을 그 Agency에 연결(upsert).
+- 검증: 시드 실행 → 재로그인 → `GET /v3/dashboard/overview` 200(403 아님) → 브라우저에서 대시보드 콘텐츠 렌더 확인.
+- 로그인 안내 문서화(아래 IMPLEMENTATION_NOTES / 사용법).

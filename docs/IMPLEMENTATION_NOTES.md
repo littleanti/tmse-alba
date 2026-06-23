@@ -8,6 +8,15 @@
 
 ## 2026-06-23
 
+- `[feat]` **대시보드 dev 프로비저닝 시드 (완료)** — 대시보드 로그인 후 403("기관 데이터 접근 권한 없음")의 정정된 원인은
+  토큰 버그가 아니라 **agency_admin 의 `agencyId` 미연결 + Agency/Program 시드 부재**(`docs/BUG_E2E_v1.md` 2026-06-23 참조).
+  `agencyId` 는 발급 시 access 토큰에 포함되므로 연결 후 **재로그인** 필요.
+  변경: `apps/backend/prisma/seed-dev.ts` 신설(데모 Agency·B2GProgram upsert + dev agency_admin `010-5555-7777` 연결, 멱등),
+  `apps/backend/package.json` 에 `seed:dev` 스크립트 추가.
+  검증: `npm run seed:dev` 성공 → 재로그인 후 `GET /v3/dashboard/overview` **HTTP 200**(403 해소) →
+  브라우저 UI 로그인(전화 010-5555-7777 / 코드 000000) → `/dashboard` 정상 렌더(되튐 없음, 개요·지표 10종·자동화·캐시 '히트').
+  build OK · unit 494 pass · lint 0. ※ 로그인 가드/토큰 persist 는 정상이었음(되튐은 자동화 입력 아티팩트로 판명).
+
 - `[docs]` `CLAUDE.md`, `docs/IMPLEMENTATION_NOTES.md` 신설 — 문서 우선(GR-1) 작업 규칙과 변경 이력 체계 도입.
   검증: 문서 변경(코드 영향 없음).
 
