@@ -82,7 +82,11 @@ export class AuthService {
       throw err;
     }
 
-    const code = genNumericCode(6);
+    // 03_IMPL §M1.8: 개발/테스트 환경에서는 고정 코드 '000000' 을 발급(프런트 안내·E2E 와 계약 일치).
+    // 운영(production)에서는 반드시 난수. (DEV_FIXED_OTP=off 로 dev 에서도 비활성 가능.)
+    const useFixedDevCode =
+      process.env.NODE_ENV !== 'production' && process.env.DEV_FIXED_OTP !== 'off';
+    const code = useFixedDevCode ? '000000' : genNumericCode(6);
     const requestId = `otp_${randomUUID()}`;
     const salt = requestId;
     await this.otpStore.set(

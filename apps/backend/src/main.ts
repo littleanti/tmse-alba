@@ -29,6 +29,18 @@ async function bootstrap(): Promise<void> {
   app.enableShutdownHooks();
 
   const config = app.get(ConfigService);
+
+  // CORS: 웹앱(senior-web 3002 / employer-web 3003 / dashboard 3001) 브라우저 호출 허용.
+  // 운영에서는 CORS_ORIGINS 로 실제 도메인을 주입한다.
+  const corsOrigins = (
+    config.get<string>('CORS_ORIGINS') ??
+    'http://localhost:3001,http://localhost:3002,http://localhost:3003'
+  )
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean);
+  app.enableCors({ origin: corsOrigins, credentials: true });
+
   const port = Number(config.get<string>('PORT') ?? 3000);
   await app.listen(port);
 
