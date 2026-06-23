@@ -46,3 +46,6 @@ tmp/*.pptx
 
 # Nested OMC state in app dirs
 **/.omc/
+
+# Local docker compose override (machine-specific ports)
+infra/docker-compose.override.yml

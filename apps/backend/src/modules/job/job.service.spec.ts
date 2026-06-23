@@ -60,17 +60,6 @@ function makePrisma(opts: {
       findUnique: jest.fn(async () => ({ id: AGENCY_ADMIN_ID, agencyId: opts.adminAgencyId ?? null })),
     },
     job: {
-      create: jest.fn(async ({ data }: { data: Record<string, unknown> }) => {
-        const row = {
-          id: JOB_ID,
-          createdAt: new Date('2026-06-17T00:00:00Z'),
-          updatedAt: new Date('2026-06-17T00:00:00Z'),
-          sourceJobId: null,
-          ...data,
-        };
-        created.push(row);
-        return row;
-      }),
       findUnique: jest.fn(async () => jobRow),
       update: jest.fn(async ({ data }: { data: Record<string, unknown> }) => {
         jobRow = { ...(jobRow as object), ...data, updatedAt: new Date('2026-06-17T10:00:00Z') };
@@ -80,8 +69,39 @@ function makePrisma(opts: {
   };
 }
 
+/**
+ * JobRepository 모킹: createWithGeog 의 site/pickup 객체 입력을 영속 row 형태(siteLat/siteLng,
+ * pickupLat/pickupLng)로 평탄화해 돌려준다. 실제 raw INSERT 가 RETURNING 으로 주는 형태를 모사.
+ */
+function makeJobRepo(created: Record<string, unknown>[]) {
+  return {
+    createWithGeog: jest.fn(async (input: Record<string, unknown>) => {
+      const site = input.site as { lat: number; lng: number };
+      const pickup = input.pickup as { lat: number; lng: number } | null;
+      const { site: _s, pickup: _p, ...rest } = input;
+      const row = {
+        id: JOB_ID,
+        createdAt: new Date('2026-06-17T00:00:00Z'),
+        updatedAt: new Date('2026-06-17T00:00:00Z'),
+        ...rest,
+        siteLat: site.lat,
+        siteLng: site.lng,
+        pickupLat: pickup?.lat ?? null,
+        pickupLng: pickup?.lng ?? null,
+      };
+      created.push(row);
+      return row;
+    }),
+  };
+}
+
 function svc(prisma: ReturnType<typeof makePrisma>) {
-  return new JobService(prisma as never, auditMock as never, new StubMapProvider());
+  return new JobService(
+    prisma as never,
+    auditMock as never,
+    makeJobRepo(prisma._created) as never,
+    new StubMapProvider(),
+  );
 }
 
 describe('JobService', () => {

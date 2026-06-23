@@ -39,7 +39,7 @@ class FakePrisma {
   plans: Record<string, any> = {};
   boardings: any[] = [];
   jtis = new Set<string>();
-  private seq = 0;
+  seq = 0;
 
   application = {
     findUnique: async ({ where }: any) => (where.id === APP.id ? { ...APP } : null),
@@ -47,46 +47,71 @@ class FakePrisma {
   job = {
     findUnique: async ({ where }: any) => (where.id === JOB.id ? { ...JOB } : null),
   };
+  // mobilityPlan.update 만 서비스가 prisma 로 직접 호출(좌표 미사용 → 드리프트 영향 없음).
   mobilityPlan = {
-    findUnique: async ({ where }: any) => {
-      if (where.id) return Object.values(this.plans).find((p: any) => p.id === where.id) ?? null;
-      return this.plans[where.applicationId] ?? null;
-    },
-    create: async ({ data }: any) => {
-      const row = { id: `mp-${++this.seq}`, arrivedAt: null, ...data };
-      this.plans[data.applicationId] = row;
-      return row;
-    },
     update: async ({ where, data }: any) => {
       const row = Object.values(this.plans).find((p: any) => p.id === where.id) as any;
       Object.assign(row, data);
       return row;
     },
   };
-  boardingEvent = {
-    create: async ({ data }: any) => {
-      if (data.tokenJti && this.jtis.has(data.tokenJti)) {
-        throw { code: 'P2002' }; // 유니크 위반 모사
-      }
-      if (data.tokenJti) this.jtis.add(data.tokenJti);
-      const row = { id: `be-${++this.seq}`, ...data };
-      this.boardings.push(row);
-      return row;
-    },
-  };
+}
+
+// 좌표 R/W 가 raw SQL 로 옮겨진 repo 를 모킹(스키마 드리프트 대응). 동일 plans/boardings 스토어 공유.
+class FakeMobilityRepo {
+  constructor(private readonly db: FakePrisma) {}
+  async createPlan(input: any) {
+    const row = { id: `mp-${++this.db.seq}`, arrivedAt: null, ...input };
+    this.db.plans[input.applicationId] = row;
+    return row;
+  }
+  async findPlanByApplicationId(applicationId: string) {
+    return this.db.plans[applicationId] ?? null;
+  }
+  async findPlanById(id: string) {
+    return Object.values(this.db.plans).find((p: any) => p.id === id) ?? null;
+  }
+}
+
+class FakeBoardingRepo {
+  constructor(private readonly db: FakePrisma) {}
+  async createBoardingEvent(input: any) {
+    if (input.tokenJti && this.db.jtis.has(input.tokenJti)) {
+      // raw 쿼리 유니크 위반 모사: P2010 + meta.code 23505 (서비스 isUniqueViolation 가 409 매핑).
+      throw { code: 'P2010', meta: { code: '23505' } };
+    }
+    if (input.tokenJti) this.db.jtis.add(input.tokenJti);
+    const row = { id: `be-${++this.db.seq}`, ...input };
+    this.db.boardings.push(row);
+    return row;
+  }
 }
 
 function build(configOverride: Record<string, string> = {}) {
   const prisma = new FakePrisma();
+  const repo = new FakeMobilityRepo(prisma);
+  const boarding = new FakeBoardingRepo(prisma);
   const jwt = new JwtService({ secret: 'test-secret-mobility' });
   const tokens = new BoardingTokenService(jwt);
-  const cfg = new MobilityConfig(new ConfigService(configOverride));
+  // 주의: @prisma/client 임포트가 .env 를 process.env 로 로드하고, ConfigService.get 은
+  // 주입 config 보다 process.env 를 우선한다. 테스트 오버라이드가 .env 값에 덮이지 않도록
+  // 오버라이드를 우선 조회하는 ConfigService 래퍼를 사용한다(프로덕션 동작은 그대로).
+  const baseConfig = new ConfigService(configOverride);
+  const cfgService = {
+    get: <T = string>(key: string): T | undefined =>
+      (Object.prototype.hasOwnProperty.call(configOverride, key)
+        ? (configOverride[key] as unknown as T)
+        : baseConfig.get<T>(key)),
+  } as ConfigService;
+  const cfg = new MobilityConfig(cfgService);
   const matchFallback = { searchAlternates: jest.fn(async () => {}) };
   const risk = { publish: jest.fn(async () => {}) };
   const notify = { notify: jest.fn(async () => {}) };
   const audit = { record: jest.fn(async () => {}) };
   const svc = new MobilityService(
     prisma as any,
+    repo as any,
+    boarding as any,
     audit as any,
     tokens,
     cfg,

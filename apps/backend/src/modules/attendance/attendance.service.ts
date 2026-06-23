@@ -26,6 +26,7 @@ import { TRUST_UPDATE_PORT, type TrustUpdatePort } from './ports/trust-update.po
 import { REVERIFY_QUEUE_PORT, type ReverifyQueuePort } from './ports/reverify-queue.port';
 import { RISK_SIGNAL_PORT, type RiskSignalPort } from '../mobility/ports/risk-signal.port';
 import { NOTIFICATION_PORT, type NotificationPort } from '../match/ports/notification.port';
+import { AttendanceRepository, type AttendanceRow } from './attendance.repository';
 import type { AuthUser } from '../../common/decorators/current-user.decorator';
 
 export interface AttendanceEventResult {
@@ -74,17 +75,6 @@ interface JobRow {
   endTime: string;
 }
 
-interface AttendanceRow {
-  id: string;
-  applicationId: string;
-  type: AttendanceType;
-  method: AttendanceMethod;
-  confidence: unknown;
-  eventTime: Date | string;
-  geoLat: number | null;
-  geoLng: number | null;
-}
-
 interface ProofRow {
   id: string;
   applicationId: string;
@@ -117,6 +107,7 @@ export class AttendanceService {
 
   constructor(
     private readonly prisma: PrismaService,
+    private readonly repo: AttendanceRepository,
     private readonly audit: AuditService,
     private readonly cfg: MobilityConfig,
     @Inject(PAYOUT_TRIGGER_PORT) private readonly payout: PayoutTriggerPort,
@@ -174,17 +165,16 @@ export class AttendanceService {
 
     const confidence = METHOD_CONFIDENCE[input.method as keyof typeof METHOD_CONFIDENCE] ?? 0.7;
 
-    const created = (await this.prisma.attendanceEvent.create({
-      data: {
-        applicationId: input.applicationId,
-        type: input.type,
-        method: input.method,
-        confidence,
-        eventTime,
-        geoLat: input.geo?.lat ?? null,
-        geoLng: input.geo?.lng ?? null,
-      },
-    })) as unknown as { id: string };
+    const created = await this.repo.createEvent({
+      applicationId: input.applicationId,
+      type: input.type,
+      method: input.method,
+      confidence,
+      eventTime,
+      geoLat: input.geo?.lat ?? null,
+      geoLng: input.geo?.lng ?? null,
+      actorId: null,
+    });
 
     await this.audit.record(
       'attendance.recorded',
@@ -227,21 +217,19 @@ export class AttendanceService {
     }
 
     if (confirmed) {
-      const existing = (await this.prisma.attendanceEvent.findFirst({
-        where: { applicationId, method: 'employer_confirm' },
-      })) as unknown as { id: string } | null;
+      const existing = await this.repo.findFirstEmployerConfirm(applicationId);
 
       if (!existing) {
-        const ev = (await this.prisma.attendanceEvent.create({
-          data: {
-            applicationId,
-            type: 'check_out',
-            method: 'employer_confirm',
-            confidence: METHOD_CONFIDENCE.employer_confirm,
-            eventTime: clientEventTime ? new Date(clientEventTime) : new Date(),
-            actorId: actor.id,
-          },
-        })) as unknown as { id: string };
+        const ev = await this.repo.createEvent({
+          applicationId,
+          type: 'check_out',
+          method: 'employer_confirm',
+          confidence: METHOD_CONFIDENCE.employer_confirm,
+          eventTime: clientEventTime ? new Date(clientEventTime) : new Date(),
+          geoLat: null,
+          geoLng: null,
+          actorId: actor.id,
+        });
         await this.audit.record(
           'attendance.employer_confirm',
           'AttendanceEvent',
@@ -392,10 +380,7 @@ export class AttendanceService {
     checkInEventId: string | null;
     checkOutEventId: string | null;
   }> {
-    const events = (await this.prisma.attendanceEvent.findMany({
-      where: { applicationId },
-      orderBy: { eventTime: 'asc' },
-    })) as unknown as AttendanceRow[];
+    const events: AttendanceRow[] = await this.repo.findEventsByApplication(applicationId);
 
     let qrNfc = 0;
     let geofence = 0;

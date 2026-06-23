@@ -41,28 +41,13 @@ const JOB = {
 class FakePrisma {
   attendance: AttRow[] = [];
   proofStore: Record<string, any> = {};
-  private seq = 0;
+  seq = 0;
 
   application = {
     findUnique: async ({ where }: any) => (where.id === APP.id ? { ...APP } : null),
   };
   job = {
     findUnique: async ({ where }: any) => (where.id === JOB.id ? { ...JOB } : null),
-  };
-  attendanceEvent = {
-    create: async ({ data }: any) => {
-      const row: AttRow = { id: `ae-${++this.seq}`, ...data };
-      this.attendance.push(row);
-      return row;
-    },
-    findMany: async ({ where }: any) =>
-      this.attendance
-        .filter((e) => e.applicationId === where.applicationId)
-        .sort((a, b) => +new Date(a.eventTime) - +new Date(b.eventTime)),
-    findFirst: async ({ where }: any) =>
-      this.attendance.find(
-        (e) => e.applicationId === where.applicationId && e.method === where.method,
-      ) ?? null,
   };
   workCompletionProof = {
     upsert: async ({ where, create, update }: any) => {
@@ -77,8 +62,30 @@ class FakePrisma {
   };
 }
 
+// 좌표 R/W 가 raw SQL 로 옮겨진 repo 를 모킹(스키마 드리프트 대응). 동일 attendance 스토어 공유.
+class FakeAttendanceRepo {
+  constructor(private readonly db: FakePrisma) {}
+  async createEvent(input: any) {
+    const row: AttRow = { id: `ae-${++this.db.seq}`, ...input };
+    this.db.attendance.push(row);
+    return { id: row.id };
+  }
+  async findEventsByApplication(applicationId: string) {
+    return this.db.attendance
+      .filter((e) => e.applicationId === applicationId)
+      .sort((a, b) => +new Date(a.eventTime) - +new Date(b.eventTime));
+  }
+  async findFirstEmployerConfirm(applicationId: string) {
+    const row = this.db.attendance.find(
+      (e) => e.applicationId === applicationId && e.method === 'employer_confirm',
+    );
+    return row ? { id: row.id } : null;
+  }
+}
+
 function buildService() {
   const prisma = new FakePrisma();
+  const repo = new FakeAttendanceRepo(prisma);
   const cfg = new MobilityConfig(new ConfigService({}));
   const payout = { triggerForCompletion: jest.fn(async () => {}) };
   const trust = { onWorkCompleted: jest.fn(async () => {}) };
@@ -89,6 +96,7 @@ function buildService() {
 
   const svc = new AttendanceService(
     prisma as any,
+    repo as any,
     audit as any,
     cfg,
     payout as any,

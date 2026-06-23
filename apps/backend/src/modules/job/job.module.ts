@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { JobController } from './job.controller';
 import { JobService } from './job.service';
+import { JobRepository } from './job.repository';
 import { MAP_PROVIDER } from './providers/map.provider';
 import { StubMapProvider } from './providers/stub-map.provider';
 
@@ -15,7 +16,7 @@ import { StubMapProvider } from './providers/stub-map.provider';
  */
 @Module({
   controllers: [JobController],
-  providers: [JobService, { provide: MAP_PROVIDER, useClass: StubMapProvider }],
+  providers: [JobService, JobRepository, { provide: MAP_PROVIDER, useClass: StubMapProvider }],
   exports: [JobService],
 })
 export class JobModule {}

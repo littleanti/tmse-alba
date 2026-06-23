@@ -243,6 +243,12 @@ export class ApplicationService {
     });
 
     let jobStatus = job.status;
+    // 상태 머신은 open ▶ matching ▶ filled 순서만 허용한다(open→filled 불법).
+    // 첫 확정 시 open 공고를 matching 으로 승급한 뒤, 정원 충족이면 filled 로 전이한다.
+    if (jobStatus === 'open') {
+      await this.jobs.transition(job.id, 'matching', 'match');
+      jobStatus = 'matching';
+    }
     if (filled) {
       // 정원 충족 → Job.status=filled (JobService 가드 일원화 위임)
       await this.jobs.transition(job.id, 'filled', 'match');

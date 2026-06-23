@@ -448,8 +448,7 @@ enum ProofStatus {
 model MobilityPlan {
   id            String         @id @default(uuid()) @db.Uuid
   applicationId String         @unique @map("application_id") @db.Uuid
-  pickupLat     Float          @map("pickup_lat")
-  pickupLng     Float          @map("pickup_lng")
+  pickupPoint   Unsupported("geography(Point, 4326)") @map("pickup_point") // 픽업 좌표(좌표 R/W 는 raw SQL: MobilityRepository)
   pickupTime    DateTime       @map("pickup_time")
   vehicleRef    String?        @map("vehicle_ref") @db.VarChar(64) // 차량 식별(외부)
   routeSeq      Int?           @map("route_seq") // 픽업 순번(다인 탑승)
@@ -473,8 +472,7 @@ model BoardingEvent {
   method         BoardingMethod
   confidence     Decimal        @db.Decimal(4, 3) // 0.000~1.000
   eventTime      DateTime       @default(now()) @map("event_time")
-  geoLat         Float?         @map("geo_lat")
-  geoLng         Float?         @map("geo_lng")
+  geo            Unsupported("geography(Point, 4326)")? @map("geo") // 탑승 좌표(좌표 R/W 는 raw SQL: BoardingRepository)
   tokenJti       String?        @unique @map("token_jti") @db.VarChar(64) // 사용된 탑승 토큰 jti(중복 방지)
   createdAt      DateTime       @default(now()) @map("created_at")
 
@@ -492,8 +490,7 @@ model AttendanceEvent {
   method        AttendanceMethod
   confidence    Decimal          @db.Decimal(4, 3)
   eventTime     DateTime         @default(now()) @map("event_time")
-  geoLat        Float?           @map("geo_lat")
-  geoLng        Float?           @map("geo_lng")
+  geo           Unsupported("geography(Point, 4326)")? @map("geo") // 출퇴근 좌표(좌표 R/W 는 raw SQL: AttendanceRepository)
   actorId       String?          @map("actor_id") @db.Uuid // employer_confirm 시 구인자
   createdAt     DateTime         @default(now()) @map("created_at")
 

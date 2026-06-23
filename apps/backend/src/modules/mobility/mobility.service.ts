@@ -25,6 +25,7 @@ import {
 import { RISK_SIGNAL_PORT, type RiskSignalPort } from './ports/risk-signal.port';
 import { NOTIFICATION_PORT, type NotificationPort } from '../match/ports/notification.port';
 import { evaluateGeofence } from '../attendance/geofence.logic';
+import { MobilityRepository, BoardingRepository, type PlanRow } from './mobility.repository';
 import type { AuthUser } from '../../common/decorators/current-user.decorator';
 
 export interface MobilityPlanView {
@@ -67,18 +68,6 @@ interface JobRow {
   startTime: string;
 }
 
-interface PlanRow {
-  id: string;
-  applicationId: string;
-  pickupLat: number;
-  pickupLng: number;
-  pickupTime: Date | string;
-  vehicleRef: string | null;
-  routeSeq: number | null;
-  status: MobilityStatus;
-  arrivedAt: Date | string | null;
-}
-
 function toIso(v: Date | string): string {
   return v instanceof Date ? v.toISOString() : new Date(v).toISOString();
 }
@@ -97,6 +86,8 @@ export class MobilityService {
 
   constructor(
     private readonly prisma: PrismaService,
+    private readonly repo: MobilityRepository,
+    private readonly boarding: BoardingRepository,
     private readonly audit: AuditService,
     private readonly tokens: BoardingTokenService,
     private readonly cfg: MobilityConfig,
@@ -119,9 +110,7 @@ export class MobilityService {
     }
 
     // 멱등: 이미 계획이 있으면 그대로(uq_mobility_plan_application).
-    const existing = (await this.prisma.mobilityPlan.findUnique({
-      where: { applicationId },
-    })) as unknown as PlanRow | null;
+    const existing = await this.repo.findPlanByApplicationId(applicationId);
     if (existing) return existing;
 
     const job = (await this.prisma.job.findUnique({
@@ -136,15 +125,13 @@ export class MobilityService {
     const pickupLng = job.pickupRequired && job.pickupLng != null ? job.pickupLng : job.siteLng;
     const pickupTime = composePickupTime(job.workDate, job.startTime);
 
-    const created = (await this.prisma.mobilityPlan.create({
-      data: {
-        applicationId,
-        pickupLat,
-        pickupLng,
-        pickupTime,
-        status: 'planned',
-      },
-    })) as unknown as PlanRow;
+    const created = await this.repo.createPlan({
+      applicationId,
+      pickupLat,
+      pickupLng,
+      pickupTime,
+      status: 'planned',
+    });
 
     await this.audit.record(
       'mobility.plan.created',
@@ -174,9 +161,7 @@ export class MobilityService {
       throw new ForbiddenException('not your application');
     }
 
-    const plan = (await this.prisma.mobilityPlan.findUnique({
-      where: { applicationId },
-    })) as unknown as PlanRow | null;
+    const plan = await this.repo.findPlanByApplicationId(applicationId);
     if (!plan) throw new NotFoundException('mobility plan not yet created');
 
     const job = (await this.prisma.job.findUnique({
@@ -225,9 +210,7 @@ export class MobilityService {
     // 서명/만료/aud/형식 검증(서비스가 잡는 예외: 401/410/400).
     const claims = this.tokens.verify(input.boardingToken);
 
-    const plan = (await this.prisma.mobilityPlan.findUnique({
-      where: { id: claims.mobilityPlanId },
-    })) as unknown as PlanRow | null;
+    const plan = await this.repo.findPlanById(claims.mobilityPlanId);
     if (!plan) throw new NotFoundException('mobility plan not found');
 
     // app/mp/sub 값 일치(03_IMPL §M5.6.1): 토큰 대상과 계획/신청 일치 확인.
@@ -251,18 +234,16 @@ export class MobilityService {
     // jti 재사용(중복 탑승)은 uq_boarding_jti 로 차단 → P2002 시 409.
     let created: { id: string; eventTime: Date | string };
     try {
-      created = (await this.prisma.boardingEvent.create({
-        data: {
-          mobilityPlanId: plan.id,
-          seniorId: claims.seniorId,
-          method: input.method,
-          confidence,
-          eventTime,
-          geoLat: input.geo?.lat ?? null,
-          geoLng: input.geo?.lng ?? null,
-          tokenJti: claims.jti,
-        },
-      })) as unknown as { id: string; eventTime: Date | string };
+      created = await this.boarding.createBoardingEvent({
+        mobilityPlanId: plan.id,
+        seniorId: claims.seniorId,
+        method: input.method,
+        confidence,
+        eventTime,
+        geoLat: input.geo?.lat ?? null,
+        geoLng: input.geo?.lng ?? null,
+        tokenJti: claims.jti,
+      });
     } catch (err) {
       if (isUniqueViolation(err)) {
         throw new ConflictException('boarding token already used (jti reuse)'); // 409
@@ -318,9 +299,7 @@ export class MobilityService {
       throw new ForbiddenException('not your application');
     }
 
-    const plan = (await this.prisma.mobilityPlan.findUnique({
-      where: { applicationId },
-    })) as unknown as PlanRow | null;
+    const plan = await this.repo.findPlanByApplicationId(applicationId);
     if (!plan) throw new NotFoundException('mobility plan not found');
 
     const job = (await this.prisma.job.findUnique({
@@ -364,9 +343,7 @@ export class MobilityService {
    * 스케줄러가 호출(본 마일스톤은 메서드 제공; 단위 테스트로 검증).
    */
   async onBoardingTimeout(planId: string): Promise<boolean> {
-    const plan = (await this.prisma.mobilityPlan.findUnique({
-      where: { id: planId },
-    })) as unknown as PlanRow | null;
+    const plan = await this.repo.findPlanById(planId);
     if (!plan) return false;
     if (plan.status !== 'planned') return false; // 이미 탑승/도착/실패면 무시
 
@@ -417,7 +394,12 @@ export function composePickupTime(workDate: Date | string, startTime: string): D
   );
 }
 
-/** Prisma P2002(유니크 위반) 판정(타입 의존 없이 코드 검사). */
+/**
+ * 유니크 위반 판정. Prisma ORM 호출은 P2002 를, raw 쿼리(BoardingRepository INSERT)는
+ * P2010(meta.code='23505', pg unique_violation)을 던지므로 둘 다 409 로 매핑되도록 인식한다.
+ */
 function isUniqueViolation(err: unknown): boolean {
-  return !!err && typeof err === 'object' && (err as { code?: string }).code === 'P2002';
+  if (!err || typeof err !== 'object') return false;
+  const e = err as { code?: string; meta?: { code?: string } };
+  return e.code === 'P2002' || (e.code === 'P2010' && e.meta?.code === '23505');
 }

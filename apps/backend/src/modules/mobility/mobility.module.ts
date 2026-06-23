@@ -2,6 +2,7 @@ import { Module, OnModuleInit } from '@nestjs/common';
 import { AttendanceModule } from '../attendance/attendance.module';
 import { MobilityController } from './mobility.controller';
 import { MobilityService } from './mobility.service';
+import { MobilityRepository, BoardingRepository } from './mobility.repository';
 import { BoardingTokenService } from './boarding-token.service';
 import { MATCH_FALLBACK_PORT } from './ports/match-fallback.port';
 import { StubMatchFallbackAdapter } from './adapters/stub-match-fallback.adapter';
@@ -21,6 +22,8 @@ import { InProcessEventBus } from '../../common/events/in-process-event-bus';
   controllers: [MobilityController],
   providers: [
     MobilityService,
+    MobilityRepository,
+    BoardingRepository,
     BoardingTokenService,
     { provide: MATCH_FALLBACK_PORT, useClass: StubMatchFallbackAdapter },
   ],

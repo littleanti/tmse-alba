@@ -14,6 +14,7 @@ import { CreateJobDto } from './dto/create-job.dto';
 import { JobResponseDto, type JobRow } from './dto/job-response.dto';
 import type { JobStatus, TransitionBy } from './enums/job.enums';
 import { decideTransition, isTerminal } from './job.state-machine';
+import { JobRepository } from './job.repository';
 import { MAP_PROVIDER, type MapProvider } from './providers/map.provider';
 
 /**
@@ -28,6 +29,7 @@ export class JobService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
+    private readonly jobRepo: JobRepository,
     @Inject(MAP_PROVIDER) private readonly mapProvider: MapProvider,
   ) {}
 
@@ -80,34 +82,31 @@ export class JobService {
       }
     }
 
-    // 6) 엔티티 생성 (status=open). 실 DB 에서는 site_geog/pickup_geog 를
-    //    ST_SetSRID(ST_MakePoint(lng,lat),4326)::geography 로 동기화(job.geo.makePointSql).
-    const saved = (await this.prisma.job.create({
-      data: {
-        employerId,
-        programId: dto.programId ?? null,
-        title: dto.title,
-        workType: dto.workType,
-        intensity: dto.intensity ?? 'medium',
-        posture: dto.posture ?? 'mixed',
-        loadWeight: dto.loadWeight ?? 'light',
-        accessibilityTags: dto.accessibilityTags ?? [],
-        wagePerDay: dto.wagePerDay,
-        workDate: new Date(dto.workDate),
-        startTime: dto.startTime,
-        endTime: dto.endTime,
-        headcount: dto.headcount,
-        siteLat: dto.site.lat,
-        siteLng: dto.site.lng,
-        siteAddress: dto.site.address ?? null,
-        pickupRequired: dto.pickupRequired ?? false,
-        pickupLat: dto.pickup?.lat ?? null,
-        pickupLng: dto.pickup?.lng ?? null,
-        pickupAddress: dto.pickup?.address ?? null,
-        recurrenceRule: (dto.recurrenceRule ?? null) as never,
-        status: 'open',
-      },
-    })) as unknown as JobRow;
+    // 6) 엔티티 생성 (status=open). site_geog/pickup_geog 는 lat/lng 로부터
+    //    ST_SetSRID(ST_MakePoint(lng,lat),4326)::geography 로 동기화한다(JobRepository.createWithGeog).
+    const saved = await this.jobRepo.createWithGeog({
+      employerId,
+      programId: dto.programId ?? null,
+      title: dto.title,
+      workType: dto.workType,
+      intensity: dto.intensity ?? 'medium',
+      posture: dto.posture ?? 'mixed',
+      loadWeight: dto.loadWeight ?? 'light',
+      accessibilityTags: dto.accessibilityTags ?? [],
+      wagePerDay: dto.wagePerDay,
+      workDate: new Date(dto.workDate),
+      startTime: dto.startTime,
+      endTime: dto.endTime,
+      headcount: dto.headcount,
+      site: { lat: dto.site.lat, lng: dto.site.lng },
+      siteAddress: dto.site.address ?? null,
+      pickupRequired: dto.pickupRequired ?? false,
+      pickup: dto.pickup ? { lat: dto.pickup.lat, lng: dto.pickup.lng } : null,
+      pickupAddress: dto.pickup?.address ?? null,
+      recurrenceRule: dto.recurrenceRule ?? null,
+      sourceJobId: null,
+      status: 'open',
+    });
 
     // 7) 감사 로그 (job.created).
     await this.audit.record('job.created', 'Job', saved.id, { workType: saved.workType }, employerId);
@@ -216,33 +215,32 @@ export class JobService {
     const src = (await this.prisma.job.findUnique({ where: { id: jobId } })) as unknown as JobRow | null;
     if (!src) throw new NotFoundException('source job not found');
 
-    const saved = (await this.prisma.job.create({
-      data: {
-        employerId: src.employerId,
-        programId: src.programId ?? null,
-        title: src.title,
-        workType: src.workType,
-        intensity: src.intensity,
-        posture: src.posture,
-        loadWeight: src.loadWeight,
-        accessibilityTags: (src.accessibilityTags ?? []) as never,
-        wagePerDay: src.wagePerDay,
-        workDate: new Date(newWorkDate),
-        startTime: src.startTime,
-        endTime: src.endTime,
-        headcount: src.headcount,
-        siteLat: src.siteLat,
-        siteLng: src.siteLng,
-        siteAddress: src.siteAddress ?? null,
-        pickupRequired: src.pickupRequired,
-        pickupLat: src.pickupLat ?? null,
-        pickupLng: src.pickupLng ?? null,
-        pickupAddress: src.pickupAddress ?? null,
-        recurrenceRule: (src.recurrenceRule ?? null) as never,
-        sourceJobId: src.id,
-        status: 'open',
-      },
-    })) as unknown as JobRow;
+    const saved = await this.jobRepo.createWithGeog({
+      employerId: src.employerId,
+      programId: src.programId ?? null,
+      title: src.title,
+      workType: src.workType,
+      intensity: src.intensity,
+      posture: src.posture,
+      loadWeight: src.loadWeight,
+      accessibilityTags: src.accessibilityTags ?? [],
+      wagePerDay: src.wagePerDay,
+      workDate: new Date(newWorkDate),
+      startTime: src.startTime,
+      endTime: src.endTime,
+      headcount: src.headcount,
+      site: { lat: src.siteLat, lng: src.siteLng },
+      siteAddress: src.siteAddress ?? null,
+      pickupRequired: src.pickupRequired,
+      pickup:
+        src.pickupLat != null && src.pickupLng != null
+          ? { lat: src.pickupLat, lng: src.pickupLng }
+          : null,
+      pickupAddress: src.pickupAddress ?? null,
+      recurrenceRule: src.recurrenceRule ?? null,
+      sourceJobId: src.id,
+      status: 'open',
+    });
 
     await this.audit.record('job.created', 'Job', saved.id, { clonedFrom: src.id }, src.employerId);
     return JobResponseDto.from(saved);

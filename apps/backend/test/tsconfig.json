@@ -1,0 +1,14 @@
+{
+  "extends": "../../../tsconfig.base.json",
+  "compilerOptions": {
+    "module": "commonjs",
+    "declaration": false,
+    "noEmit": true,
+    "baseUrl": "../",
+    "rootDir": "../",
+    "isolatedModules": true,
+    "incremental": false,
+    "types": ["node", "jest"]
+  },
+  "include": ["./**/*.ts", "../src/**/*.ts"]
+}

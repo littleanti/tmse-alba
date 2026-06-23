@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { TrustModule } from '../trust/trust.module';
 import { AttendanceController } from './attendance.controller';
 import { AttendanceService } from './attendance.service';
+import { AttendanceRepository } from './attendance.repository';
 import { MobilityConfig } from './verification-config.provider';
 import { PAYOUT_TRIGGER_PORT } from './ports/payout-trigger.port';
 import { TRUST_UPDATE_PORT } from './ports/trust-update.port';
@@ -34,6 +35,7 @@ import { RiskSignalPortImpl } from '../trust/adapters/risk-signal.port.impl';
   controllers: [AttendanceController],
   providers: [
     AttendanceService,
+    AttendanceRepository,
     MobilityConfig,
     { provide: PAYOUT_TRIGGER_PORT, useClass: StubPayoutTriggerAdapter },
     { provide: TRUST_UPDATE_PORT, useExisting: TrustUpdatePortImpl },

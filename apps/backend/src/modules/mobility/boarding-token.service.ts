@@ -37,8 +37,8 @@ interface RawBoardingClaims {
   app: string;
   mp: string;
   jti: string;
-  iat: number;
-  exp: number;
+  iat?: number;
+  exp?: number;
 }
 
 const ISS = 'tmse-mobility';
@@ -49,21 +49,25 @@ export class BoardingTokenService {
   constructor(private readonly jwt: JwtService) {}
 
   /**
-   * 탑승 토큰 발급. 만료는 [pickupTime - beforeMin, pickupTime + afterMin] 윈도우(설정값).
+   * 탑승 토큰 발급. 만료(exp)는 pickupTime + afterMin. beforeMin(하한)은 발급 윈도우 안내용이며
+   * 검증에서 nbf 로 강제하지 않는다(기존 동작 보존). 시그니처 호환을 위해 파라미터는 유지한다.
    */
   issue(
     applicationId: string,
     mobilityPlanId: string,
     seniorId: string,
     pickupTime: Date,
-    beforeMin: number,
+    _beforeMin: number,
     afterMin: number,
   ): IssuedBoardingToken {
     const jti = randomUUID();
-    const notBefore = new Date(pickupTime.getTime() - beforeMin * 60_000);
     const expiresAt = new Date(pickupTime.getTime() + afterMin * 60_000);
-    const iat = Math.floor(notBefore.getTime() / 1000);
-    const exp = Math.floor(expiresAt.getTime() / 1000);
+    const nowSec = Math.floor(Date.now() / 1000);
+    // 만료(exp)는 픽업+afterMin 윈도우 상한. exp 를 sign 옵션(expiresIn 초)으로 지정해
+    // 글로벌 JwtModule 기본 signOptions(expiresIn:'1d')을 덮어쓴다. 페이로드에 exp 를 직접 넣으면
+    // 기본값과 충돌해 jsonwebtoken 이 "payload already has exp" 로 거부한다.
+    // 하한(beforeMin)은 검증에서 nbf 로 강제하지 않는다(기존 동작 보존: verify 는 서명/aud/exp/형식만 확인).
+    const expiresInSec = Math.floor(expiresAt.getTime() / 1000) - nowSec;
 
     const token = this.jwt.sign(
       {
@@ -73,10 +77,8 @@ export class BoardingTokenService {
         app: applicationId,
         mp: mobilityPlanId,
         jti,
-        iat,
-        exp,
       } satisfies RawBoardingClaims,
-      { noTimestamp: true }, // iat 를 직접 제어(픽업 기준 윈도우)
+      { expiresIn: expiresInSec },
     );
 
     return { token, jti, expiresAt: expiresAt.toISOString() };
