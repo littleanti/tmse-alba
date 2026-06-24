@@ -2858,6 +2858,10 @@ OpenTelemetry 스팬: `match.auto_search`(속성: `senior_id`, `candidate_count`
 - [ ] `AuditEvent`에 신청·매칭 후보 제시·확정 기록
 - [ ] KPI 3종(단독 신청 완료율·추천→확정 전환율·후보 제시 2분) 계측 포인트 심김
 - [ ] 데모: "음성 접수 → 후보 카드 → 원터치 신청 → 확정"이 staging에서 관통
+- [ ] `GET /v3/me/applications` — `ScheduleService`(또는 `RecommendationsService` 형제 메서드): `application.findMany(seniorId=actor.id, status IN ['applied','confirmed'])` → jobId 배치 조회 1회 → 메모리 매핑 → `ScheduleItem[]` 반환. N+1 금지. `schedule.controller.ts`(`@Controller('me/applications')`) 신규, `MatchModule`에 등록, `@Roles('senior')`.
+- [ ] `POST /v3/applications/{id}/cancel` — `ApplicationService.cancel(actor, id, reason?)`: 404/403/`decideApplicationTransition` noop(멱등 200)/illegal(409)/ok(status=cancelled, cancelReason='senior_cancel', closedAt=now, AuditEvent, 이벤트 발행 선택). `application.controller.ts`에 라우트 추가. `@Roles('senior')`. Body DTO `CancelApplicationDto({ reason?: string })`.
+- [ ] `apps/senior-web/src/lib/api.ts` — `ScheduleItem` 인터페이스, `listMySchedule()`, `cancelApplication()` 추가(기존 `ApplicationStatus`·`MatchWorkType` 타입 재사용).
+- [ ] 단위 테스트: `/me/applications` 본인 필터·N+1 방지·정렬 / `cancel` 상태 전이(applied→cancelled, confirmed→cancelled, noop, illegal 4케이스) / 본인 아님 403 / 취소 후 AuditEvent 기록.
 
 ### M5 — 통근·출근 자동 확인 (Mobility / Attendance)
 

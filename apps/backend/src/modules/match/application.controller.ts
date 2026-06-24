@@ -14,6 +14,7 @@ import { CurrentUser, type AuthUser } from '../../common/decorators/current-user
 import { ApplicationService } from './application.service';
 import { ApplyDto } from './dto/apply.dto';
 import { ConfirmDto } from './dto/confirm.dto';
+import { CancelApplicationDto } from './dto/cancel.dto';
 
 /**
  * 신청·확정 컨트롤러 (03_IMPL §M4.4.2/§M4.4.3).
@@ -54,5 +55,18 @@ export class ApplicationController {
   ) {
     if (!user) throw new UnauthorizedException();
     return this.applications.confirm(user, id, dto.reason);
+  }
+
+  /** POST /v3/applications/{id}/cancel — 시니어 본인 신청 취소. 멱등(이미 cancelled)=200. */
+  @Post('applications/:id/cancel')
+  @HttpCode(200)
+  @Roles('senior')
+  async cancel(
+    @CurrentUser() user: AuthUser | undefined,
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @Body() dto: CancelApplicationDto,
+  ) {
+    if (!user) throw new UnauthorizedException();
+    return this.applications.cancel(user, id, dto.reason);
   }
 }

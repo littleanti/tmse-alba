@@ -36,6 +36,13 @@ export interface ConfirmResult {
   };
 }
 
+export interface CancelResult {
+  applicationId: string;
+  status: ApplicationStatus;
+  cancelReason: CancelReason;
+  closedAt: string;
+}
+
 interface ApplicationRow {
   id: string;
   jobId: string;
@@ -210,6 +217,70 @@ export class ApplicationService {
 
       return this.afterConfirm(app, job, updated, newConfirmedCount, filled, actor, reason);
     });
+  }
+
+  /**
+   * POST /v3/applications/{id}/cancel — 시니어 본인 신청 취소.
+   * - 신청 없음 → 404, 본인 아님(seniorId !== actor.id) → 403.
+   * - 상태머신(decideApplicationTransition)으로 판정: 이미 cancelled(noop) → 멱등 200 동일 반환,
+   *   종단(no_show/completed) 등 비허용(illegal) → 409.
+   * - ok: status=cancelled, cancelReason='senior_cancel', closedAt=now. 감사 + application.cancelled 이벤트.
+   * 상태머신 enum/판정표는 본 서비스가 재정의하지 않고 그대로 사용한다(applied/confirmed→cancelled 기 허용).
+   */
+  async cancel(actor: AuthUser, applicationId: string, reason?: string): Promise<CancelResult> {
+    const app = (await this.prisma.application.findUnique({
+      where: { id: applicationId },
+    })) as unknown as ApplicationRow | null;
+    if (!app) throw new NotFoundException('application not found');
+    if (app.seniorId !== actor.id) throw new ForbiddenException('not your application');
+
+    const decision = decideApplicationTransition(app.status, 'cancelled');
+
+    // 이미 cancelled → 멱등 200(동일 반환, 재기록 없음)
+    if (decision.kind === 'noop') {
+      return {
+        applicationId: app.id,
+        status: app.status,
+        cancelReason: (app.cancelReason as CancelReason) ?? 'senior_cancel',
+        closedAt: app.closedAt ? toIso(app.closedAt) : toIso(new Date()),
+      };
+    }
+
+    // 종단/비허용 전이(no_show/completed→cancelled) → 409
+    if (decision.kind === 'illegal') {
+      throw new ConflictException(`illegal transition: ${app.status} -> cancelled`);
+    }
+
+    const closedAt = new Date();
+    const updated = (await this.prisma.application.update({
+      where: { id: app.id },
+      data: {
+        status: 'cancelled',
+        cancelReason: 'senior_cancel' satisfies CancelReason,
+        closedAt,
+      },
+    })) as unknown as ApplicationRow;
+
+    await this.audit.record(
+      'application.cancelled',
+      'Application',
+      app.id,
+      { jobId: app.jobId, reason: reason ?? null, by: actor.role },
+      actor.id,
+    );
+
+    await this.events.publish('application.cancelled', {
+      applicationId: app.id,
+      jobId: app.jobId,
+      seniorId: app.seniorId,
+    });
+
+    return {
+      applicationId: updated.id,
+      status: 'cancelled',
+      cancelReason: 'senior_cancel',
+      closedAt: updated.closedAt ? toIso(updated.closedAt) : toIso(closedAt),
+    };
   }
 
   /** 확정 후처리(이벤트 발행·알림·정원 충족 전이). 트랜잭션 콜백 안에서 호출. */

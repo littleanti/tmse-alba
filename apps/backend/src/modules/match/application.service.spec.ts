@@ -1,5 +1,6 @@
 import {
   ConflictException,
+  ForbiddenException,
   GoneException,
   NotFoundException,
   UnprocessableEntityException,
@@ -255,5 +256,84 @@ describe('ApplicationService.confirm (M4 §4.3)', () => {
   it('신청 없음 → 404', async () => {
     const env = makeEnv({ apps: [] });
     await expect(env.service.confirm(SYSTEM, 'missing')).rejects.toBeInstanceOf(NotFoundException);
+  });
+});
+
+describe('ApplicationService.cancel (시니어 본인 취소)', () => {
+  const SENIOR_ACTOR: AuthUser = { id: SENIOR, role: 'senior' };
+
+  it('applied → cancelled (senior_cancel·closedAt·감사·이벤트)', async () => {
+    const env = makeEnv({ apps: [activeApp({ status: 'applied' })] });
+    const r = await env.service.cancel(SENIOR_ACTOR, APP);
+    expect(r.applicationId).toBe(APP);
+    expect(r.status).toBe('cancelled');
+    expect(r.cancelReason).toBe('senior_cancel');
+    expect(typeof r.closedAt).toBe('string');
+    const row = env.apps.find((a) => a.id === APP)!;
+    expect(row.status).toBe('cancelled');
+    expect(row.cancelReason).toBe('senior_cancel');
+    expect(row.closedAt).toBeInstanceOf(Date);
+    expect(env.audit.record).toHaveBeenCalledWith(
+      'application.cancelled',
+      'Application',
+      APP,
+      expect.any(Object),
+      SENIOR,
+    );
+    expect(env.events.publish).toHaveBeenCalledWith(
+      'application.cancelled',
+      expect.objectContaining({ applicationId: APP }),
+    );
+  });
+
+  it('confirmed → cancelled (확정 상태에서도 본인 취소 허용)', async () => {
+    const env = makeEnv({
+      apps: [activeApp({ status: 'confirmed', confirmedAt: new Date('2026-06-17T09:01:00Z') })],
+    });
+    const r = await env.service.cancel(SENIOR_ACTOR, APP, 'sick');
+    expect(r.status).toBe('cancelled');
+    expect(r.cancelReason).toBe('senior_cancel');
+    expect(env.apps.find((a) => a.id === APP)!.status).toBe('cancelled');
+  });
+
+  it('본인 아님(seniorId !== actor.id) → 403', async () => {
+    const env = makeEnv({ apps: [activeApp({ seniorId: 'someone-else', status: 'applied' })] });
+    await expect(env.service.cancel(SENIOR_ACTOR, APP)).rejects.toBeInstanceOf(ForbiddenException);
+  });
+
+  it('신청 없음 → 404', async () => {
+    const env = makeEnv({ apps: [] });
+    await expect(env.service.cancel(SENIOR_ACTOR, 'missing')).rejects.toBeInstanceOf(
+      NotFoundException,
+    );
+  });
+
+  it('이미 cancelled → 멱등 200 동일 반환(재기록·이벤트 없음)', async () => {
+    const env = makeEnv({
+      apps: [
+        activeApp({
+          status: 'cancelled',
+          cancelReason: 'senior_cancel',
+          closedAt: new Date('2026-06-18T09:00:00Z'),
+        }),
+      ],
+    });
+    const r = await env.service.cancel(SENIOR_ACTOR, APP);
+    expect(r.status).toBe('cancelled');
+    expect(r.cancelReason).toBe('senior_cancel');
+    expect(r.closedAt).toBe(new Date('2026-06-18T09:00:00Z').toISOString());
+    expect(env.prisma.application.update).not.toHaveBeenCalled();
+    expect(env.audit.record).not.toHaveBeenCalled();
+    expect(env.events.publish).not.toHaveBeenCalled();
+  });
+
+  it('종단(completed → cancelled) → 409', async () => {
+    const env = makeEnv({ apps: [activeApp({ status: 'completed' })] });
+    await expect(env.service.cancel(SENIOR_ACTOR, APP)).rejects.toBeInstanceOf(ConflictException);
+  });
+
+  it('종단(no_show → cancelled) → 409', async () => {
+    const env = makeEnv({ apps: [activeApp({ status: 'no_show' })] });
+    await expect(env.service.cancel(SENIOR_ACTOR, APP)).rejects.toBeInstanceOf(ConflictException);
   });
 });

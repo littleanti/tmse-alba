@@ -254,9 +254,11 @@ export default function VoiceCapture() {
         말로 일자리 찾기
       </h2>
 
-      {/* TTS 켜기/끄기 */}
-      <div className="switch-row" style={{ justifyContent: 'center', gap: '1rem' }}>
-        <span>음성 안내</span>
+      {/* TTS 켜기/끄기 — 목업 "🔊 음성 안내 [켜짐]" 헤더 카드 */}
+      <div className="voice-tts-row">
+        <span className="voice-tts-label">
+          <span aria-hidden="true">🔊 </span>음성 안내
+        </span>
         <button
           type="button"
           className="switch-btn"
@@ -302,11 +304,18 @@ export default function VoiceCapture() {
 
           {/* 상태 안내(스크린리더 live) */}
           <p role="status" aria-live="polite" className="mic-hint">
-            {micState === 'idle' && !result && !error &&
-              '버튼을 누르고 원하는 일을 말씀해 주세요. 예: "내일 오전 가까운 사과 작업 찾아줘"'}
+            {micState === 'idle' && !result && !error && '버튼을 누르고 원하는 일을 말씀해 주세요.'}
             {micState === 'listening' && '듣고 있어요. 말씀이 끝나면 잠시 기다려 주세요.'}
             {micState === 'processing' && '말씀을 처리하고 있어요.'}
           </p>
+
+          {/* "이렇게 말해보세요" 예시 카드(목업 룩) — 첫 접수 전에만 */}
+          {micState === 'idle' && !result && !transcript && (
+            <div className="voice-hint-card">
+              <p className="voice-hint-label">이렇게 말해보세요</p>
+              <p className="voice-hint-quote">“내일 오전 가까운 사과 따기 일 찾아줘”</p>
+            </div>
+          )}
         </>
       ) : (
         // Web Speech 미지원 폴백: 텍스트 입력

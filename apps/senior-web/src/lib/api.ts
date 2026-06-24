@@ -489,6 +489,70 @@ export function applyToJob(
   });
 }
 
+/* ─────────────────── 내 일정·신청 취소 (시니어 일정) ───────────────────── */
+/*
+ * 백엔드 계약(시니어 일정/취소):
+ * - GET  /v3/me/applications        — 내 일정·신청 현황(본인 스코프, @Roles('senior')).
+ * - POST /v3/applications/{id}/cancel — 시니어 본인 신청 취소(멱등 200, illegal 409).
+ * 응답 키는 백엔드 schedule.controller / application.controller 와 1:1 매핑한다.
+ */
+
+/** GET /v3/me/applications 의 일정 1건(ScheduleItem) — 백엔드 계약과 1:1. */
+export interface ScheduleItem {
+  applicationId: string;
+  status: Extract<ApplicationStatus, 'applied' | 'confirmed'>;
+  appliedAt: string;
+  confirmedAt: string | null;
+  job: {
+    jobId: string;
+    title: string;
+    workType: string;
+    workDate: string; // YYYY-MM-DD
+    startTime: string; // HH:mm
+    endTime: string; // HH:mm
+    wagePerDay: number;
+    pickupRequired: boolean;
+    siteAddress: string | null;
+  };
+}
+
+/**
+ * GET /v3/me/applications — 내 일정·신청 현황(본인, applied/confirmed).
+ * 정렬: workDate asc, startTime asc(서버 보장).
+ */
+export function listMySchedule(): Promise<{ applications: ScheduleItem[] }> {
+  return apiFetch<{ applications: ScheduleItem[] }>('/me/applications', {
+    auth: true,
+  });
+}
+
+/** POST /v3/applications/{id}/cancel 응답. */
+export interface CancelApplicationResponse {
+  applicationId: string;
+  status: ApplicationStatus; // 'cancelled'
+  cancelReason: string; // 'senior_cancel'
+  closedAt: string;
+}
+
+/**
+ * POST /v3/applications/{id}/cancel — 시니어 본인 신청 취소.
+ * reason: 카테고리('sick'|'family'|'transport'|'other') 또는 자유텍스트(선택).
+ * 이미 cancelled 면 멱등 200 동일 반환, no_show/completed 등 종단이면 409.
+ */
+export function cancelApplication(
+  applicationId: string,
+  reason?: string,
+): Promise<CancelApplicationResponse> {
+  return apiFetch<CancelApplicationResponse>(
+    `/applications/${applicationId}/cancel`,
+    {
+      method: 'POST',
+      auth: true,
+      body: JSON.stringify(reason ? { reason } : {}),
+    },
+  );
+}
+
 /* ──────────────── 통근·출근 (M5 mobility/attendance) ─────────────────── */
 /*
  * 백엔드 계약: 03_IMPL §M5.4 (mobility.controller.ts / attendance.controller.ts).

@@ -12,6 +12,7 @@ import {
 } from '@/lib/api';
 import { speak, vibrate, HAPTIC } from '@/lib/a11y';
 import BigJobCard from './BigJobCard';
+import ConfirmModal from './ConfirmModal';
 
 /**
  * M4 매칭 흐름 (03_IMPL §M4.8.1).
@@ -47,6 +48,8 @@ export default function MatchFlow({
   const [applying, setApplying] = useState(false);
   const [applied, setApplied] = useState<AppliedState | null>(null);
   const [error, setError] = useState('');
+  // 신청 확인 모달 대상(오터치 방지 — 목업 "신청 확인 팝업")
+  const [confirmTarget, setConfirmTarget] = useState<MatchRecommendation | null>(null);
   const startedRef = useRef(false);
 
   const runSearch = useCallback(async () => {
@@ -122,18 +125,21 @@ export default function MatchFlow({
         speak(msg, ttsEnabled);
       } finally {
         setApplying(false);
+        setConfirmTarget(null);
       }
     },
     [ttsEnabled],
   );
 
-  /* ── 검색 중 ── */
+  /* ── 검색 중(목업: 원형 스피너 + 안내) ── */
   if (phase === 'searching') {
     return (
-      <div className="panel" role="status" aria-live="polite">
-        <p style={{ fontSize: '1.5rem', fontWeight: 800, textAlign: 'center', margin: 0 }}>
-          <span aria-hidden="true">🔎</span> 가까운 일자리를 찾고 있어요…
+      <div className="state-hero" role="status" aria-live="polite">
+        <div className="spinner" aria-hidden="true" />
+        <p className="state-hero-title">
+          <span aria-hidden="true">🔎 </span>가까운 일자리를 찾고 있어요…
         </p>
+        <p className="state-hero-sub">잠깐만 기다려 주세요</p>
       </div>
     );
   }
@@ -141,15 +147,15 @@ export default function MatchFlow({
   /* ── 오류 ── */
   if (phase === 'error') {
     return (
-      <div className="empty-box" role="alert">
-        <p className="empty-icon" aria-hidden="true">
+      <div className="state-hero" role="alert">
+        <div className="state-hero-icon warn" aria-hidden="true">
           ⚠️
-        </p>
-        <p className="empty-text">{error}</p>
+        </div>
+        <p className="state-hero-title">{error}</p>
         <button
           type="button"
           className="touch-btn"
-          style={{ marginTop: '1rem' }}
+          style={{ marginTop: '0.5rem' }}
           onClick={() => void runSearch()}
         >
           다시 찾기
@@ -158,27 +164,28 @@ export default function MatchFlow({
     );
   }
 
-  /* ── 신청 완료(원터치 성공) ── */
+  /* ── 신청 완료(원터치 성공) — 목업: 🎉 큰 원형 아이콘 + 요약 ── */
   if (phase === 'applied' && applied) {
     const confirmed = applied.res.status === 'confirmed';
     return (
-      <div className="apply-result" role="status" aria-live="assertive">
-        <p className="apply-result-icon" aria-hidden="true">
-          {confirmed ? '🎉' : '✅'}
-        </p>
-        <p className="apply-result-text">
+      <div role="status" aria-live="assertive" className="state-hero">
+        <div className="state-hero-icon" aria-hidden="true">
+          {confirmed ? '🎉' : '📩'}
+        </div>
+        <p className="state-hero-title">
           {confirmed
-            ? `${applied.jobTitle} 신청이 확정되었어요!`
-            : `${applied.jobTitle} 신청이 완료되었어요.`}
+            ? `${applied.jobTitle} 신청이 확정됐어요!`
+            : `${applied.jobTitle} 신청했어요!`}
         </p>
-        <p style={{ fontSize: '1.2rem', color: 'var(--muted)', margin: '0 0 1.25rem' }}>
+        <p className="state-hero-sub">
           {confirmed
             ? '근무 안내를 곧 다시 알려드릴게요.'
-            : '확정되면 다시 알려드릴게요.'}
+            : '구인자가 자리를 확인하면 문자로 알려드릴게요.'}
         </p>
         <button
           type="button"
           className="touch-btn secondary"
+          style={{ marginTop: '0.5rem' }}
           onClick={() => {
             if (onRestart) onRestart();
             else void runSearch();
@@ -190,20 +197,19 @@ export default function MatchFlow({
     );
   }
 
-  /* ── 빈 결과 ── */
+  /* ── 빈 결과(목업: 🔍 큰 아이콘 + 조건 완화 안내) ── */
   if (recommendations.length === 0) {
     return (
-      <div className="empty-box" role="status" aria-live="polite">
-        <p className="empty-icon" aria-hidden="true">
+      <div className="state-hero" role="status" aria-live="polite">
+        <div className="state-hero-icon" aria-hidden="true">
           🔍
-        </p>
-        <p className="empty-text">지금은 가까운 일이 없어요</p>
-        <p style={{ fontSize: '1.2rem', color: 'var(--muted)', margin: '0 0 1.25rem' }}>
-          거리를 넓히거나 다른 날짜로 다시 찾아볼 수 있어요.
-        </p>
+        </div>
+        <p className="state-hero-title">지금은 가까운 일이 없어요</p>
+        <p className="state-hero-sub">조건을 바꾸면 더 많은 일자리를 찾을 수 있어요</p>
         <button
           type="button"
           className="touch-btn"
+          style={{ marginTop: '0.5rem' }}
           onClick={() => {
             if (onRestart) onRestart();
             else void runSearch();
@@ -235,7 +241,11 @@ export default function MatchFlow({
           rec={current}
           applying={applying}
           total={recommendations.length}
-          onApply={() => void handleApply(current)}
+          onApply={() => {
+            // 바로 신청하지 않고 확인 모달을 띄운다(오터치 방지).
+            vibrate(HAPTIC.select);
+            setConfirmTarget(current);
+          }}
         />
       )}
 
@@ -278,7 +288,45 @@ export default function MatchFlow({
       >
         조건 바꿔 다시 찾기
       </button>
+
+      {/* 신청 확인 모달(목업 "신청 확인 팝업") — ✋ 이 일을 신청할까요? */}
+      <ConfirmModal
+        open={confirmTarget !== null}
+        icon="✋"
+        busy={applying}
+        title="이 일을 신청할까요?"
+        summary={confirmTarget ? <JobSummary rec={confirmTarget} /> : null}
+        confirmLabel={applying ? '신청 중…' : '네, 신청할게요'}
+        cancelLabel="다시 볼게요"
+        onConfirm={() => {
+          if (confirmTarget) void handleApply(confirmTarget);
+        }}
+        onCancel={() => {
+          if (!applying) setConfirmTarget(null);
+        }}
+      />
     </section>
+  );
+}
+
+/** 신청 확인 모달용 일자리 요약(서버값 그대로 표시 — 클라 계산 없음). */
+function JobSummary({ rec }: { rec: MatchRecommendation }) {
+  const j = rec.job;
+  const parts: string[] = [];
+  if (j.work_date) parts.push(`🗓 ${j.work_date}${j.start_time ? ` ${j.start_time}` : ''}`);
+  if (j.pickup_required) parts.push('🚐 픽업');
+  if (typeof j.wage_per_day === 'number') {
+    parts.push(`💰 ${j.wage_per_day.toLocaleString('ko-KR')}원`);
+  }
+  return (
+    <>
+      <div style={{ fontSize: '1.15rem', fontWeight: 800, marginBottom: '0.4rem' }}>
+        {j.title ?? '신청하실 일자리'}
+      </div>
+      <div style={{ fontSize: '1rem', fontWeight: 700, color: 'var(--faint)', lineHeight: 1.6 }}>
+        {parts.join(' · ')}
+      </div>
+    </>
   );
 }
 

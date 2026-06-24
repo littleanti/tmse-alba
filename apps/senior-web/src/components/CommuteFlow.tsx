@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
 import {
   getMobilityPlan,
   postBoardingEvent,
@@ -59,6 +60,7 @@ function ttsEnabled(): boolean {
 }
 
 export default function CommuteFlow() {
+  const searchParams = useSearchParams();
   const [appIdInput, setAppIdInput] = useState('');
   const [applicationId, setApplicationId] = useState('');
   const [plan, setPlan] = useState<MobilityPlanResponse | null>(null);
@@ -76,6 +78,7 @@ export default function CommuteFlow() {
   const [proofMsg, setProofMsg] = useState('');
 
   const tts = useRef(false);
+  const autoLoadedRef = useRef(false);
   useEffect(() => {
     tts.current = ttsEnabled();
   }, []);
@@ -105,6 +108,18 @@ export default function CommuteFlow() {
       setLoading(false);
     }
   }, []);
+
+  // 내 일정(ScheduleList)에서 `?applicationId=` 로 진입하면 자동으로 픽업 안내를 불러온다.
+  useEffect(() => {
+    if (autoLoadedRef.current) return;
+    const fromQuery = searchParams.get('applicationId');
+    if (fromQuery) {
+      autoLoadedRef.current = true;
+      setAppIdInput(fromQuery);
+      setApplicationId(fromQuery);
+      void loadPlan(fromQuery);
+    }
+  }, [searchParams, loadPlan]);
 
   function handleLoad(e: React.FormEvent) {
     e.preventDefault();
@@ -183,6 +198,12 @@ export default function CommuteFlow() {
       }
     }
   }, [applicationId]);
+
+  const boardingConfirmed =
+    plan != null && (plan.status === 'boarding' || plan.status === 'arrived');
+  // 작업지 근처 아님(geofence 밖) — 출근 메시지로 판별. 검증 거부/미출근 상태.
+  const notNearSite = arriveMsg.includes('근처가 아닙니다');
+  const notVerified = proof?.status === 'rejected_or_no_show';
 
   return (
     <section aria-labelledby="commute-heading">
@@ -291,17 +312,31 @@ export default function CommuteFlow() {
                   ? '확인 중…'
                   : '탑승했어요'}
             </button>
-            {boardingMsg && (
+            {boardingMsg && !boardingConfirmed && (
               <p
                 role="status"
                 aria-live="polite"
-                className={boardingResult ? 'status-ok' : ''}
                 style={{ fontSize: '1.2rem', fontWeight: 700, marginTop: '0.75rem' }}
               >
                 {boardingMsg}
               </p>
             )}
           </section>
+
+          {/* 탑승 확인됨 상태(목업: ✅ 큰 안내) */}
+          {boardingConfirmed && (
+            <div className="commute-status ok" role="status" aria-live="polite">
+              <span className="commute-status-icon" aria-hidden="true">
+                ✅
+              </span>
+              <div>
+                <p className="commute-status-title">탑승이 확인됐어요</p>
+                <p className="commute-status-sub">
+                  작업지에 도착하면 아래에서 출근을 눌러주세요
+                </p>
+              </div>
+            </div>
+          )}
 
           {/* ── 오늘 갈 일·준비물 체크리스트 ── */}
           <section className="panel" aria-labelledby="prep-heading">
@@ -347,7 +382,7 @@ export default function CommuteFlow() {
               <span aria-hidden="true">📍 </span>
               {arriveBusy ? '위치 확인 중…' : '도착했어요 (출근)'}
             </button>
-            {arriveMsg && (
+            {arriveMsg && !notNearSite && (
               <p
                 role="status"
                 aria-live="polite"
@@ -355,6 +390,26 @@ export default function CommuteFlow() {
               >
                 {arriveMsg}
               </p>
+            )}
+
+            {/* 작업지 근처 아님(목업: 📍 경고 + 지도 스텁) — 지도는 Port 뒤 Mock */}
+            {notNearSite && (
+              <div role="status" aria-live="polite" style={{ marginTop: '1rem' }}>
+                <div className="commute-status warn">
+                  <span className="commute-status-icon" aria-hidden="true">
+                    📍
+                  </span>
+                  <div>
+                    <p className="commute-status-title">아직 작업지 근처가 아니에요</p>
+                    <p className="commute-status-sub">
+                      작업지에 도착한 뒤에 다시 눌러주세요
+                    </p>
+                  </div>
+                </div>
+                <div className="map-stub" aria-hidden="true">
+                  🗺️
+                </div>
+              </div>
             )}
           </section>
 
@@ -373,7 +428,19 @@ export default function CommuteFlow() {
             <h3 id="proof-heading" style={{ fontSize: '1.4rem', margin: '0 0 0.5rem' }}>
               출근 상태
             </h3>
-            {proof ? (
+            {notVerified ? (
+              <div className="commute-status err" role="alert">
+                <span className="commute-status-icon" aria-hidden="true">
+                  ⚠️
+                </span>
+                <div>
+                  <p className="commute-status-title">아직 확인되지 않았어요</p>
+                  <p className="commute-status-sub">
+                    출근 기록을 기다리고 있어요. 잠시 후 자동으로 다시 확인해요.
+                  </p>
+                </div>
+              </div>
+            ) : proof ? (
               <ProofView proof={proof} />
             ) : (
               <p style={{ fontSize: '1.2rem' }}>{proofMsg || '아직 확인 전입니다.'}</p>
@@ -386,6 +453,16 @@ export default function CommuteFlow() {
             >
               상태 새로고침
             </button>
+            {/* 검증 안 됨 — 상담 연결(목업 "📞 도와줘"). 전화 연결은 Mock(tel: 링크). */}
+            {notVerified && (
+              <a
+                href="tel:1522-0000"
+                className="touch-btn"
+                style={{ marginTop: '0.75rem' }}
+              >
+                <span aria-hidden="true">📞 </span>도와줘 (상담 연결)
+              </a>
+            )}
           </section>
         </div>
       )}

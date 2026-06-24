@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import Link from 'next/link';
 import CommuteFlow from '@/components/CommuteFlow';
 import { isAuthenticated } from '@/lib/api';
@@ -38,7 +38,9 @@ export default function CommutePage() {
           준비 중입니다…
         </p>
       ) : authed ? (
-        <CommuteFlow />
+        <Suspense fallback={null}>
+          <CommuteFlow />
+        </Suspense>
       ) : (
         <div className="panel">
           <p style={{ fontSize: '1.3rem', margin: '0 0 1rem' }}>

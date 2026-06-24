@@ -315,6 +315,10 @@ G3 ─ S20─ S21─ S22
 - [ ] employer-web api.ts: getJobWorkers(), JobWorker 인터페이스 추가
 - [ ] KPI 계측점 심기: 단독 신청 완료율·추천→확정 전환율·신청→후보 제시 2분
 - [ ] 단위/통합 테스트: 룰 경계값·점수·상태 전이·동시성·/workers PII 마스킹·타인 공고 403
+- [ ] `GET /v3/me/applications` — `schedule.controller.ts` 신규(MatchModule 등록), `ScheduleService.listBySenior()`: application.findMany(본인·applied/confirmed) → job.findMany 1회 배치 → ScheduleItem[] 매핑, workDate asc/startTime asc 정렬, N+1 금지 (`IMPL M4 §12`)
+- [ ] `POST /v3/applications/{id}/cancel` — `application.controller.ts` 라우트 추가, `ApplicationService.cancel()`: 404/403/noop(멱등)/illegal(409)/ok(status=cancelled, cancelReason=senior_cancel, closedAt, AuditEvent) (`IMPL M4 §12`)
+- [ ] senior-web `api.ts`: `ScheduleItem` 인터페이스, `listMySchedule()`, `cancelApplication()` 추가(기존 타입 재사용)
+- [ ] 단위 테스트: cancel 4케이스(applied→cancelled, confirmed→cancelled, noop 멱등, no_show/completed→409) + 본인 아님 403 + /me/applications 본인 필터·정렬·N+1 방지
 
 ### M5 — 통근·출근 자동확인 · `IMPL M5`
 

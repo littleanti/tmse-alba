@@ -146,7 +146,17 @@ export default function AuthFlow({ onAuthed }: { onAuthed: () => void }) {
         />
       </div>
 
-      <p id="otp-status" aria-live="polite" className="field-hint">
+      <p
+        id="otp-status"
+        aria-live="polite"
+        style={{
+          textAlign: 'center',
+          fontSize: '1.1rem',
+          fontWeight: 700,
+          color: remaining > 0 ? 'var(--warn)' : 'var(--err)',
+          margin: '0.5rem 0 1.25rem',
+        }}
+      >
         {remaining > 0
           ? `남은 시간 ${Math.floor(remaining / 60)}분 ${remaining % 60}초`
           : '인증번호가 만료되었습니다. 다시 받아 주세요.'}

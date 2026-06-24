@@ -3,8 +3,10 @@ import { JobModule } from '../job/job.module';
 import { TrustModule } from '../trust/trust.module';
 import { MatchController } from './match.controller';
 import { ApplicationController } from './application.controller';
+import { ScheduleController } from './schedule.controller';
 import { MatchService } from './match.service';
 import { ApplicationService } from './application.service';
+import { ScheduleService } from './schedule.service';
 import { RecommendationsService } from './recommendations.service';
 import { WorkersService } from './workers.service';
 import { CandidateRepository } from './candidate.repository';
@@ -37,10 +39,11 @@ import { WelfarePortImpl } from '../trust/adapters/welfare.port.impl';
  */
 @Module({
   imports: [JobModule, TrustModule],
-  controllers: [MatchController, ApplicationController],
+  controllers: [MatchController, ApplicationController, ScheduleController],
   providers: [
     MatchService,
     ApplicationService,
+    ScheduleService,
     RecommendationsService,
     WorkersService,
     CandidateRepository,

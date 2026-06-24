@@ -279,6 +279,131 @@ DashboardMetric(id, agency_id, program_id, metric_key,
 | POST | `/v3/match/auto-search` | 현재 사용자 조건 기반 자동 후보 조회 |
 | POST | `/v3/jobs/{id}/apply` | 후보 수락·신청 |
 | POST | `/v3/applications/{id}/confirm` | 자동 확정 상태 전환 |
+| GET | `/v3/me/applications` | 시니어 본인 신청 목록·일정 조회 |
+| POST | `/v3/applications/{id}/cancel` | 시니어 본인 신청 취소 |
+
+#### 7.2.1 `GET /v3/me/applications` — 내 일정·신청 현황
+
+- **위치**: `match` 모듈. 신규 `schedule.controller.ts`(`@Controller('me/applications')`)에 라우트 선언. 기존 `match.module.ts`에 등록.
+- **허용 역할**: `senior`(본인 신청만). `actor.id`를 `seniorId` 필터로 강제 — 타인 신청 접근 불가.
+- **필터**: `Application.status IN ('applied', 'confirmed')`, `seniorId = actor.id`.
+- **정렬**: `job.workDate ASC`, `job.startTime ASC`.
+- **성공 응답 `200 OK`**:
+
+```json
+{
+  "applications": [
+    {
+      "applicationId": "a1b2c3d4-...",
+      "status": "confirmed",
+      "appliedAt": "2026-06-15T10:30:00+09:00",
+      "confirmedAt": "2026-06-15T11:00:00+09:00",
+      "job": {
+        "jobId": "3f0c1a2b-...",
+        "title": "사과 수확 도와주실 분",
+        "workType": "harvest",
+        "workDate": "2026-06-17",
+        "startTime": "07:00",
+        "endTime": "12:00",
+        "wagePerDay": 90000,
+        "pickupRequired": true,
+        "siteAddress": "경북 안동시 풍산읍 …"
+      }
+    }
+  ]
+}
+```
+
+- **`ScheduleItem` 스키마**:
+
+| 필드 | 타입 | 설명 |
+|---|---|---|
+| `applicationId` | `string` (UUID) | 신청 ID |
+| `status` | `'applied' \| 'confirmed'` | 신청 상태 |
+| `appliedAt` | `string` (ISO 8601) | 신청 시각 |
+| `confirmedAt` | `string \| null` (ISO 8601) | 확정 시각, 미확정이면 `null` |
+| `job.jobId` | `string` (UUID) | 공고 ID |
+| `job.title` | `string` | 공고 제목 |
+| `job.workType` | `MatchWorkType` | 작업 유형 enum |
+| `job.workDate` | `string` (YYYY-MM-DD) | 작업 날짜 |
+| `job.startTime` | `string` (HH:mm) | 시작 시간 |
+| `job.endTime` | `string` (HH:mm) | 종료 시간 |
+| `job.wagePerDay` | `number` | 일당(원, 서버 계산값) |
+| `job.pickupRequired` | `boolean` | 픽업 여부 |
+| `job.siteAddress` | `string \| null` | 작업지 주소(null 허용) |
+
+- **구현 규약**: `application.findMany(seniorId=actor.id, status IN ['applied','confirmed'])` → 취합한 `jobId` 목록으로 `job.findMany()` 1회 → 메모리 매핑. N+1 쿼리 금지. `recommendations.service`의 user 조인 패턴과 동일한 batching 방식. 신규 `ScheduleService`(또는 `RecommendationsService`의 형제 메서드)로 분리.
+- **상태코드**: `200`, `401`, `403`.
+- **프론트 클라이언트** (`apps/senior-web/src/lib/api.ts`):
+  ```ts
+  export interface ScheduleItem {
+    applicationId: string;
+    status: 'applied' | 'confirmed';
+    appliedAt: string;
+    confirmedAt: string | null;
+    job: {
+      jobId: string;
+      title: string;
+      workType: MatchWorkType;
+      workDate: string;
+      startTime: string;
+      endTime: string;
+      wagePerDay: number;
+      pickupRequired: boolean;
+      siteAddress: string | null;
+    };
+  }
+  export function listMySchedule(): Promise<{ applications: ScheduleItem[] }>
+  // GET /v3/me/applications, { auth: true }
+  ```
+
+#### 7.2.2 `POST /v3/applications/{id}/cancel` — 시니어 본인 신청 취소
+
+- **위치**: 기존 `application.controller.ts`에 라우트 추가(`@Post(':id/cancel')`). `ApplicationService.cancel()` 신규 메서드.
+- **허용 역할**: `senior`(본인 신청만).
+- **요청 Body DTO** (`CancelApplicationDto`):
+
+```json
+{ "reason": "sick" }
+```
+
+| 필드 | 타입 | 필수 | 설명 |
+|---|---|---|---|
+| `reason` | `'sick' \| 'family' \| 'transport' \| 'other' \| string` | 선택 | 취소 이유 카테고리 또는 자유텍스트 |
+
+- **`ApplicationService.cancel(actor, applicationId, reason?)` 처리 흐름**:
+  1. 신청 조회 — 없으면 `404 Not Found`.
+  2. `seniorId !== actor.id` — `403 Forbidden`.
+  3. `decideApplicationTransition(status, 'cancelled')` 호출:
+     - `noop`(이미 `cancelled`) — 멱등 `200` 동일 응답 반환.
+     - `illegal`(`no_show` / `completed` 종단 상태) — `409 Conflict`.
+     - `ok`(`applied` / `confirmed`) — 아래 처리 계속.
+  4. `status = 'cancelled'`, `cancelReason = 'senior_cancel'`(기존 `CancelReason` enum), `closedAt = now()`.
+  5. `AuditEvent('application.cancelled')` 기록.
+  6. (선택) 이벤트 버스로 `application.cancelled` 발행(통근계획 취소 트리거 — M5 소유).
+
+> ★ 상태머신 enum(`application.state-machine.ts`)의 `applied/confirmed → cancelled` 허용 전이는 기존 정의를 그대로 사용한다. 재정의·변경 금지.
+
+- **성공 응답 `200 OK`**:
+
+```json
+{
+  "applicationId": "a1b2c3d4-...",
+  "status": "cancelled",
+  "cancelReason": "senior_cancel",
+  "closedAt": "2026-06-17T05:30:00+09:00"
+}
+```
+
+- **상태코드**: `200`(성공·멱등), `403`(본인 아님), `404`(신청 없음), `409`(종단 상태 취소 불가).
+- **프론트 클라이언트** (`apps/senior-web/src/lib/api.ts`):
+  ```ts
+  export function cancelApplication(
+    applicationId: string,
+    reason?: string,
+  ): Promise<{ applicationId: string; status: ApplicationStatus; cancelReason: string; closedAt: string }>
+  // POST /v3/applications/{id}/cancel, { auth: true }, body { reason? }
+  ```
 
 ### 7.3 구인자 공고
 
