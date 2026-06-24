@@ -6,6 +6,14 @@
 
 ---
 
+## 2026-06-24 (입력 중 자동 하이픈 — 휴대폰·사업자등록번호)
+
+- `[feat]` **placeholder 예시에 하이픈이 있는 입력창에 입력 중 자동 하이픈 삽입.** 타이핑하면 숫자만 추출해 자리 구분 하이픈을 자동 삽입.
+  - 휴대폰(3-4-4, 최대 11자리, `formatPhone`): `apps/senior-web/src/components/AuthFlow.tsx`, `apps/employer-web/src/components/EmployerAuthFlow.tsx`, `apps/dashboard/src/app/(auth)/login/page.tsx`. 백엔드 `normalizePhone` 이 E.164(`+8210…`)로 정규화하므로 하이픈 유무가 동일 사용자로 매핑 — 무해(기존 계정·검증 영향 없음).
+  - 사업자등록번호(3-2-5, 최대 10자리, `formatBizRegNo`): `apps/employer-web/src/components/BusinessProfileForm.tsx`.
+  - **제외**: Application ID(UUID) 입력 — `apps/senior-web/src/components/CommuteFlow.tsx`, `apps/employer-web/src/components/CompletionConfirm.tsx`. placeholder `a1b2c3d4-…` 의 하이픈은 식별자 일부(붙여넣기 대상)라 자동 삽입 시 정상 입력이 손상되므로 적용하지 않음.
+  - **검증 결과(④)**: senior-web·employer-web·dashboard 모두 `npm run build` Compiled successfully · `npm run lint` "No ESLint warnings or errors". (백엔드 변경 없음 — `normalizePhone` 가 하이픈 제거 정규화하므로 OTP 흐름 무영향.)
+
 ## 2026-06-24 (구인자 프로필 쓰기 엔드포인트 — 완료, 독립 검증 green)
 
 - `[feat]` **`PUT /v3/me/employer-profile` 추가 + 사업장 정보 폼 서버 연동(옵션 2).** 배경: `POST /v3/jobs`가 `EmployerProfile` 존재를 요구(`job.service.ts`)하나 OTP 가입은 프로필을 만들지 않고 쓰기 엔드포인트도 없어, 신규 구인자는 항상 403("권한이 없습니다")으로 공고 등록 불가였다. 기존 `PUT /v3/me/senior-profile` 패턴을 미러해 해소한다. 의도/예정 범위:

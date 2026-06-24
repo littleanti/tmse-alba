@@ -26,6 +26,14 @@ const PAYOUT_METHODS: { value: PayoutMethod; label: string }[] = [
   { value: 'agency_settle', label: '기관 정산' },
 ];
 
+/** 입력 중 사업자등록번호 자동 하이픈(3-2-5, 최대 10자리). 숫자만 추출 후 포맷. */
+function formatBizRegNo(raw: string): string {
+  const d = raw.replace(/\D/g, '').slice(0, 10);
+  if (d.length <= 3) return d;
+  if (d.length <= 5) return `${d.slice(0, 3)}-${d.slice(3)}`;
+  return `${d.slice(0, 3)}-${d.slice(3, 5)}-${d.slice(5)}`;
+}
+
 export default function BusinessProfileForm() {
   const [businessName, setBusinessName] = useState('');
   const [businessRegNo, setBusinessRegNo] = useState('');
@@ -163,7 +171,7 @@ export default function BusinessProfileForm() {
             inputMode="numeric"
             placeholder="000-00-00000"
             value={businessRegNo}
-            onChange={(e) => setBusinessRegNo(e.target.value)}
+            onChange={(e) => setBusinessRegNo(formatBizRegNo(e.target.value))}
           />
         </div>
 

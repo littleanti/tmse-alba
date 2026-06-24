@@ -4,6 +4,14 @@ import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { requestOtp, verifyOtp, ApiError } from '@/lib/api';
 
+/** 입력 중 휴대폰 번호 자동 하이픈(3-4-4, 최대 11자리). 숫자만 추출 후 포맷. */
+function formatPhone(raw: string): string {
+  const d = raw.replace(/\D/g, '').slice(0, 11);
+  if (d.length <= 3) return d;
+  if (d.length <= 7) return `${d.slice(0, 3)}-${d.slice(3)}`;
+  return `${d.slice(0, 3)}-${d.slice(3, 7)}-${d.slice(7)}`;
+}
+
 /**
  * agency_admin 로그인 (M1 JWT 연동, 03_IMPL §M1.4).
  * OTP 발송(/auth/otp role=agency_admin) → 검증(/auth/verify) → 토큰 저장 → /dashboard.
@@ -82,7 +90,7 @@ export default function LoginPage() {
               autoComplete="tel"
               placeholder="010-1234-5678"
               value={phone}
-              onChange={(e) => setPhone(e.target.value)}
+              onChange={(e) => setPhone(formatPhone(e.target.value))}
             />
             <button type="submit" className="btn" style={{ width: '100%', marginTop: 16 }} disabled={busy}>
               {busy ? '보내는 중…' : '인증번호 받기'}
