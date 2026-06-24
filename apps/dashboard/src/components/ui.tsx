@@ -2,20 +2,35 @@
 
 import type { ReactNode } from 'react';
 
-/** 지표 카드 — 값 + 보조(분자/분모) 텍스트. */
+/**
+ * 지표 카드 — 값 + 보조(분자/분모) 텍스트.
+ * tone 으로 주의(warn)/차단(err) 상태 색을, bar 로 비율 진행 막대를 표시한다
+ * (docs/대시보드 목업.dc.html 핵심 지표 10종 카드).
+ */
 export function MetricCard({
   label,
   value,
   sub,
+  tone,
+  bar,
 }: {
   label: string;
   value: string;
   sub?: string;
+  tone?: 'warn' | 'err';
+  /** 0~1 비율 → 진행 막대(warn=true 면 황색). */
+  bar?: { ratio: number; warn?: boolean };
 }) {
+  const toneClass = tone ? ` tone-${tone}` : '';
   return (
-    <div className="metric-card">
+    <div className={`metric-card${toneClass}`}>
       <p className="label">{label}</p>
       <p className="value">{value}</p>
+      {bar ? (
+        <div className={`metric-bar${bar.warn ? ' warn' : ''}`} aria-hidden="true">
+          <span style={{ width: `${Math.min(100, Math.max(0, bar.ratio * 100))}%` }} />
+        </div>
+      ) : null}
       {sub ? <p className="sub">{sub}</p> : null}
     </div>
   );

@@ -63,7 +63,7 @@ export default function OverviewPage() {
               <Arrow />
               <FlowStep n={data.today.completionsVerified} t="완료 검증" />
               <Arrow />
-              <FlowStep n={data.today.payoutsPaid} t="지급" />
+              <FlowStep n={data.today.payoutsPaid} t="지급" accent />
             </div>
           </Panel>
 
@@ -76,12 +76,25 @@ export default function OverviewPage() {
                 meta.kind === 'ratio' && m.denominator
                   ? `${num(m.numerator ?? 0)} / ${num(m.denominator)}`
                   : undefined;
+              // 노쇼율은 낮을수록 좋음(주의 톤), 고위험 알림 수는 차단 톤.
+              const tone =
+                key === 'no_show_rate'
+                  ? ('warn' as const)
+                  : key === 'high_risk_alert_count'
+                    ? ('err' as const)
+                    : undefined;
+              const bar =
+                meta.kind === 'ratio'
+                  ? { ratio: m.value, warn: key === 'no_show_rate' }
+                  : undefined;
               return (
                 <MetricCard
                   key={key}
                   label={meta.label}
                   value={formatMetric(key, m.value)}
                   sub={sub}
+                  tone={tone}
+                  bar={bar}
                 />
               );
             })}
@@ -104,9 +117,9 @@ export default function OverviewPage() {
   );
 }
 
-function FlowStep({ n, t }: { n: number; t: string }) {
+function FlowStep({ n, t, accent }: { n: number; t: string; accent?: boolean }) {
   return (
-    <div className="flow-step">
+    <div className={`flow-step${accent ? ' accent' : ''}`}>
       <div className="n">{num(n)}</div>
       <div className="t">{t}</div>
     </div>

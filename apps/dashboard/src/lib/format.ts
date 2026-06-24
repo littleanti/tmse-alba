@@ -63,9 +63,9 @@ export const SEVERITY_META: Record<
   string,
   { label: string; color: string; bg: string }
 > = {
-  info: { label: '정보', color: '#38bdf8', bg: 'rgba(56,189,248,0.15)' },
-  warn: { label: '주의', color: '#fbbf24', bg: 'rgba(251,191,36,0.15)' },
-  block: { label: '차단', color: '#f87171', bg: 'rgba(248,113,113,0.18)' },
+  info: { label: '정보', color: '#2a6fb0', bg: '#e1ecf7' },
+  warn: { label: '주의', color: '#9a6b00', bg: '#fbf1dc' },
+  block: { label: '차단', color: '#c0392b', bg: '#f7e1dc' },
 };
 
 /** 위험 유형 한국어 라벨. */

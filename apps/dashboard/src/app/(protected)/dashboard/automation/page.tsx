@@ -38,8 +38,8 @@ export default function AutomationPage() {
             <BarChart
               max={1}
               data={[
-                { label: '자동화율', value: data.automation.automationRate, display: pct(data.automation.automationRate), color: '#4ade80' },
-                { label: '실패율', value: data.automation.failureRate, display: pct(data.automation.failureRate), color: '#f87171' },
+                { label: '자동화율', value: data.automation.automationRate, display: pct(data.automation.automationRate), color: '#0a7d2c' },
+                { label: '실패율', value: data.automation.failureRate, display: pct(data.automation.failureRate), color: '#c0392b' },
               ]}
             />
           </Panel>
@@ -48,11 +48,11 @@ export default function AutomationPage() {
             <BarChart
               max={1}
               data={[
-                { label: '자동 신청', value: data.metrics.auto_apply_completion_rate.value, display: pct(data.metrics.auto_apply_completion_rate.value), color: '#38bdf8' },
-                { label: '탑승 확인', value: data.metrics.boarding_confirmation_rate.value, display: pct(data.metrics.boarding_confirmation_rate.value), color: '#38bdf8' },
-                { label: '출근 확인', value: data.metrics.checkin_confirmation_rate.value, display: pct(data.metrics.checkin_confirmation_rate.value), color: '#38bdf8' },
-                { label: '완료 검증', value: data.metrics.work_completion_verification_rate.value, display: pct(data.metrics.work_completion_verification_rate.value), color: '#38bdf8' },
-                { label: '지급 성공', value: data.metrics.payout_success_rate.value, display: pct(data.metrics.payout_success_rate.value), color: '#38bdf8' },
+                { label: '자동 신청', value: data.metrics.auto_apply_completion_rate.value, display: pct(data.metrics.auto_apply_completion_rate.value), color: '#0a7d2c' },
+                { label: '탑승 확인', value: data.metrics.boarding_confirmation_rate.value, display: pct(data.metrics.boarding_confirmation_rate.value), color: '#0a7d2c' },
+                { label: '출근 확인', value: data.metrics.checkin_confirmation_rate.value, display: pct(data.metrics.checkin_confirmation_rate.value), color: '#0a7d2c' },
+                { label: '완료 검증', value: data.metrics.work_completion_verification_rate.value, display: pct(data.metrics.work_completion_verification_rate.value), color: '#0a7d2c' },
+                { label: '지급 성공', value: data.metrics.payout_success_rate.value, display: pct(data.metrics.payout_success_rate.value), color: '#0a7d2c' },
               ]}
             />
           </Panel>

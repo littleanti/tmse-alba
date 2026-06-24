@@ -13,9 +13,9 @@ import { StateBlock, Panel } from '@/components/ui';
  * 데이터는 programs/{id}.mapPoints 에서 가져온다(사업 ID 입력).
  */
 const PIN_META: Record<string, { label: string; color: string }> = {
-  job: { label: '공고', color: '#38bdf8' },
-  pickup: { label: '픽업', color: '#fbbf24' },
-  participant: { label: '참여자', color: '#4ade80' },
+  job: { label: '공고', color: '#2a6fb0' },
+  pickup: { label: '픽업', color: '#d99a1c' },
+  participant: { label: '참여자', color: '#0a7d2c' },
 };
 
 export default function MapPage() {
@@ -103,7 +103,12 @@ function ScatterMap({
         width={W}
         height={H}
         viewBox={`0 0 ${W} ${H}`}
-        style={{ background: '#0b1220', borderRadius: 8, border: '1px solid var(--border)', maxWidth: '100%' }}
+        style={{
+          background: 'radial-gradient(circle at 30% 40%, #eaf1ea, #e2e9e2)',
+          borderRadius: 14,
+          border: '1px solid var(--border)',
+          maxWidth: '100%',
+        }}
         role="img"
         aria-label="좌표 산점도 지도"
       >
@@ -113,7 +118,7 @@ function ScatterMap({
           return (
             <g key={`${p.type}-${i}`}>
               <circle cx={x(p.lng)} cy={y(p.lat)} r={r} fill={meta.color} fillOpacity={0.55} stroke={meta.color} />
-              <text x={x(p.lng)} y={y(p.lat) + 4} textAnchor="middle" fontSize="11" fill="#04263a" fontWeight={700}>
+              <text x={x(p.lng)} y={y(p.lat) + 4} textAnchor="middle" fontSize="11" fill="#19231d" fontWeight={700}>
                 {p.count}
               </text>
             </g>

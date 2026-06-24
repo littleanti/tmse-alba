@@ -52,9 +52,9 @@ export default function ProgramDetailPage() {
             <BarChart
               max={data.budget.total || undefined}
               data={[
-                { label: '기관 지원금', value: data.budget.supportAmount, display: krw(data.budget.supportAmount), color: '#38bdf8' },
-                { label: '구인자 부담', value: data.budget.employerAmount, display: krw(data.budget.employerAmount), color: '#a78bfa' },
-                { label: '잔여', value: data.budget.remaining, display: krw(data.budget.remaining), color: '#334155' },
+                { label: '기관 지원금', value: data.budget.supportAmount, display: krw(data.budget.supportAmount), color: '#0a7d2c' },
+                { label: '구인자 부담', value: data.budget.employerAmount, display: krw(data.budget.employerAmount), color: '#6a3fb0' },
+                { label: '잔여', value: data.budget.remaining, display: krw(data.budget.remaining), color: '#d4dbd4' },
               ]}
             />
           </Panel>
