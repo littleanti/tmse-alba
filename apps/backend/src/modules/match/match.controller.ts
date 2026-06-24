@@ -12,6 +12,7 @@ import { Roles } from '../../common/decorators/roles.decorator';
 import { CurrentUser, type AuthUser } from '../../common/decorators/current-user.decorator';
 import { MatchService } from './match.service';
 import { RecommendationsService } from './recommendations.service';
+import { WorkersService } from './workers.service';
 import { AutoSearchDto } from './dto/auto-search.dto';
 import { PrismaService } from '../../common/prisma/prisma.service';
 
@@ -40,6 +41,7 @@ export class MatchController {
   constructor(
     private readonly match: MatchService,
     private readonly recommendations: RecommendationsService,
+    private readonly workers: WorkersService,
     private readonly prisma: PrismaService,
   ) {}
 
@@ -103,5 +105,16 @@ export class MatchController {
   ) {
     if (!user) throw new UnauthorizedException();
     return this.recommendations.forJob(id, user);
+  }
+
+  /** GET /v3/jobs/{id}/workers — 공고별 근무자 목록(출근/검증 상태). employer(본인)/agency_admin/system. */
+  @Get('jobs/:id/workers')
+  @Roles('employer', 'agency_admin', 'system')
+  async workersForJob(
+    @CurrentUser() user: AuthUser | undefined,
+    @Param('id', new ParseUUIDPipe()) id: string,
+  ) {
+    if (!user) throw new UnauthorizedException();
+    return this.workers.forJob(id, user);
   }
 }

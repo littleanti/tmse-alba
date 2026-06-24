@@ -6,7 +6,53 @@
 
 ---
 
-## 2026-06-24
+## 2026-06-24 (구인자 리디자인 2단계 — 상세 5화면 리스타일 + 확인 모달 + 상태화면)
+
+- `[feat]` **구인자 PWA 상세 화면 목업 룩 리스타일 + 드릴다운 prop 소비 + 공용 확인 모달 (`docs/구인자 앱 목업.dc.html` 기준).** 비즈니스 로직/API 호출/검증 메시지 보존, 비주얼·상태표현·모달·드릴다운 prop 소비만 변경(클라이언트 금액 계산 없음, 서버 계산값 그대로 표시).
+  - `apps/employer-web/src/components/ConfirmModal.tsx` 신규: 공용 확인 모달(role=dialog·aria-modal·포커스 트랩·Esc 닫기·오버레이 클릭 닫기·파괴적 동작 적색 `.btn.danger-solid`). 표시 시 `navigator.vibrate` 햅틱.
+  - `apps/employer-web/src/components/JobRecommendations.tsx`: 주입 `jobId` 자동 로드(폴링 유지), 폴 백은 ID 입력 폼. 공고 현황 카드(상태 배지·정원 진행바)·추천 후보 카드 리스트(순위 아바타·마스킹 이름·거리·점수·확정 배지)·자동 갱신 토글 목업 룩. 정원 충족🎉 배너, 후보 없음⏳ 빈상태. `onBack` 소비.
+  - `apps/employer-web/src/components/CompletionConfirm.tsx`: 주입 `applicationId` 자동 출근 신호 조회(로직 유지), 폴백 입력. 신호 요약 카드(4막대)·메모·근무 완료 확인 모달. 상태화면: 검증 대기⏳·미출근⚠️·근무 확인 완료✅. `onBack` 소비.
+  - `apps/employer-web/src/components/PayoutSummary.tsx`: 주입 `applicationId` 자동 미리보기(로직 유지), 폴백 입력. 내 부담액 강조 카드·split-bar·지급 상세. 근무 완료 전(400/409) 경고 카드 + '근무 확인하러 가기'. `onBack` 소비.
+  - `apps/employer-web/src/components/JobPostForm.tsx`: 등록 완료/종료됨 상태를 목업 카드 룩(원형 아이콘 배지)으로. 공고 종료에 종료 확인 모달 적용.
+  - `apps/employer-web/src/components/BusinessProfileForm.tsx`: 카드 헤딩/맵핀 스타일 목업 정렬(로컬 저장/readback 보존).
+  - `apps/employer-web/src/app/globals.css`: 모달 보조 클래스(`.btn.danger-solid`, `.status-hero`, `.status-hero-icon`, `.detail-list`) 추가.
+  - `apps/employer-web/src/app/page.tsx`: 폴백 분기에도 `onBack` 주입(목록 복귀 일관).
+  - **검증 결과**: `apps/employer-web` `npm run build` OK(Compiled successfully, 타입체크 통과) · `npm run lint` "No ESLint warnings or errors". 백엔드 회귀 동시 확인: `nest build` exit 0 · `npx jest` 506 pass / 72 suites · lint error 0. (독립 재실행 증거, GR-1 ④)
+
+## 2026-06-24 (구인자 목록 내비게이션 백엔드 API 구현)
+
+- `[feat]` **`GET /v3/jobs/mine` + `GET /v3/jobs/{id}/workers` 백엔드 구현 (계약은 위 선행 문서대로).**
+  - `apps/backend/src/modules/job/dto/job-summary.dto.ts` 신규: `JobSummaryDto`(id/title/workType/workDate/startTime/endTime/status/headcount/confirmedCount/appliedCount).
+  - `apps/backend/src/modules/job/job.service.ts`: `listMine(actor)` 추가 — employer 본인 공고(`where employerId`)만, workDate desc → createdAt desc 정렬, application 카운트는 `groupBy({ by:[jobId,status] })` 1회 집계(없으면 0 디그레이드).
+  - `apps/backend/src/modules/job/job.controller.ts`: `@Get('mine')`를 `@Get(':id')` **앞에** 선언(ParseUUIDPipe 가 'mine' 을 400 으로 막는 함정 회피). `@Roles('employer','system')`.
+  - `apps/backend/src/modules/match/dto/job-workers.dto.ts` 신규: `JobWorker`(applicationId/seniorMaskedName/applicationStatus/proofStatus/verificationScore/confirmedAt) + `JobWorkersView`.
+  - `apps/backend/src/modules/match/workers.service.ts` 신규: `WorkersService.forJob(jobId, actor)` — `assertVisible` 패턴 재사용(타인 403), application.status in (confirmed/completed/no_show) 만, confirmedAt asc, `maskKoreanName` PII 마스킹, WorkCompletionProof 없으면 proofStatus/verificationScore null.
+  - `apps/backend/src/modules/match/match.controller.ts`: `@Get('jobs/:id/workers')` 추가(`@Roles('employer','agency_admin','system')`), `match.module.ts` 에 `WorkersService` 등록.
+  - `apps/employer-web/src/lib/api.ts`: `JobSummary`·`listMyJobs()`·`JobWorker`·`getJobWorkers()` 추가(계약 1:1 미러, 기존 타입 재사용).
+  - 단위 테스트: `job.service.spec.ts`(listMine), `workers.service.spec.ts` 신규(가시성 403·마스킹·proof null·상태 필터·정렬).
+  - **검증 결과**: backend `npm run build` OK · `npx jest` 506 pass / 72 suites (신규 workers.service.spec 7 + job.service.spec listMine 5 포함) · `npm run lint` error 0 · `apps/employer-web` lint green.
+
+## 2026-06-24 (구인자 리디자인 1단계 — 기반/셸/목록 프론트 구현)
+
+- `[feat]` **구인자 PWA 셸·라이트/녹색 테마·목록 내비게이션 프론트 구현 (`docs/구인자 앱 목업.dc.html` 기준).**
+  - `apps/employer-web/src/app/globals.css`: 라이트/녹색 토큰으로 전면 교체(앱배경 #F4F6F2·카드 #fff·녹색 #0A7D2C·상태색 6종). `prefers-color-scheme dark` 오버라이드 전부 제거(라이트 단일 캐논). 기존 클래스(.card .btn .field .icon-tile .chip .stepper .toggle .signal-* .payout-* .capacity* .cand-* .badge .status-badge .tabs .tab) 목업 룩으로 리스타일하며 클래스명 보존. 신규 클래스: `.bottom-nav`/`.bottom-nav-item`(+`.bn-emoji`/`.bn-label`), `.task-card`(+icon/body/title/sub/count[.warn]), `.list-item`/`.list-item-row`(+title/date/count), `.worker-row`(+avatar[.muted]/body/name/status[.ok|.info|.warn|.danger]/chevron), `.modal-overlay`/`.modal-sheet`/`.modal-title`/`.modal-desc`/`.modal-actions`, 상태 배지 색변형 `.badge-open|matching|filled|done|cancelled|warn`, 보조 `.empty-state*`/`.back-link`/`.btn.neutral`/`.btn.danger`.
+  - `apps/employer-web/src/components/EmployerHome.tsx` 신규: 오늘 할 일 요약(`listMyJobs` 집계 → 확정 대기/근무 확인 대기/지급 대기 액션카드 + '새 공고 등록' CTA, 실패 시 CTA 유지 디그레이드).
+  - `apps/employer-web/src/components/JobList.tsx` 신규: 내 공고 목록(`listMyJobs`, 상태 배지·확정 N/M·날짜, `onSelect(jobId)`, 선택 `filter` prop).
+  - `apps/employer-web/src/components/WorkerList.tsx` 신규: 공고별 근무자(`getJobWorkers`, 마스킹 이름·상태·proof 배지, `onSelect(applicationId)`, 선택 `filter` prop).
+  - `apps/employer-web/src/app/page.tsx`: 하단 고정 5탭바(role=navigation, aria-current, 큰 터치) 셸. 본문 padding-bottom 으로 탭바 높이 확보. 드릴다운 라우팅 상태(reco/confirm/payout 각 jobId/applicationId) + '← 목록' 뒤로가기 + 'ID 직접 입력' 폴백. post 탭은 EmployerHome 요약 ↔ JobPostForm 토글. 로그아웃은 사업장 탭. 인증 게이트 보존.
+  - `apps/employer-web/src/components/{JobRecommendations,CompletionConfirm,PayoutSummary}.tsx`: 옵셔널 props 추가(JobRecommendations`{jobId?,onBack?}`, CompletionConfirm/PayoutSummary`{applicationId?,onBack?}`). 현재 무시(2단계가 본문 연동), 빌드 안전.
+  - **검증 결과**: `apps/employer-web` `npm run build` OK(타입체크 포함) · `npm run lint` warning/error 0.
+
+## 2026-06-24 (구인자 리디자인 — 문서 선행 완료, 코드 구현 대기)
+
+- `[feat]` **구인자 앱 리디자인 + 목록 기반 내비게이션 (백엔드 목록 API 포함).** `docs/구인자 앱 목업.dc.html`(UI/UX 리디자인) 기준. GR-1 ① 문서 선행 완료:
+  - **`docs/WIREFRAME.md` 구인자 섹션 전면 재작성** (504행~끝 대체): 비주얼 디자인 기준(색 토큰·라이트 테마·하단 탭바 스펙)·IA(목록→상세 드릴다운·ID 폴백 유지)·신규 화면 전체 추가 — 스플래시/네트워크오류/알림설정, 오늘 할 일 홈 요약, 내 공고 목록, 오늘 근무자 목록, 후보 확정 확인 모달, 근무 완료 확인 모달, 공고 종료 확인 모달, 정원충족/후보없음/검증대기/미출근/등록완료/종료됨 상태화면. 기존 5탭 화면(공고등록/추천·확정/근무확인/지급/사업장) 비주얼 토큰 반영.
+  - **`docs/TRD.md` §7.3 구인자 공고 테이블 갱신**: `GET /v3/jobs/mine`·`GET /v3/jobs/{id}`·`GET /v3/jobs/{id}/workers` 행 추가. 라우트 순서 주의사항(mine→:id 선언 순서), `JobSummary`·`JobWorker` 스키마, 권한·정렬·PII 마스킹 명세 추가(§7.3.1·§7.3.2).
+  - **`docs/IMPLEMENTATION.md` M2 §3.4 추가**: `GET /v3/jobs/mine` 엔드포인트 계약(라우트 선언 순서 규약·`JobSummaryDto`·`JobService.listMine`·N+1 금지). M4 §4.5 추가: `GET /v3/jobs/{id}/workers` 계약(`JobWorkerDto`·`assertVisible` 재사용·PII 마스킹·쿼리 구조·`employer-web/src/lib/api.ts` 클라이언트 인터페이스).
+  - **`docs/PLAN.md` §5 M2·M4 개발 TODO 동기화**: `/mine` 라우트 순서 확인 항목, 내 공고 목록 프론트 화면, `/workers` DTO·서비스·테스트, 오늘 근무자 목록 프론트 화면, `api.ts` 인터페이스 항목 추가.
+  - **백엔드 구현 예정(코드 미작성)**: `GET /v3/jobs/mine`(`job.controller.ts`, `JobService.listMine`), `GET /v3/jobs/{id}/workers`(`match.controller.ts`, `WorkersService`/형제 메서드), `JobSummaryDto`·`JobWorkerDto`, 단위 테스트.
+  - **프론트 구현 예정(코드 미작성)**: `globals.css` 라이트/녹색 토큰 전면 교체; `lib/api.ts` `listMyJobs`/`getJobWorkers`·인터페이스; `page.tsx` 하단 5탭 셸 + 오늘 할 일 + 목록→상세 드릴다운; 5개 탭 리스타일 + 확인 모달 3종 + 상태화면 6종.
+  - **검증 예정(코드 구현 후)**: backend `npm run build` 에러 0 · `npm test` 전부 통과 · `npm run lint` error 0 / `apps/employer-web` build + lint green. (GR-1 ④에서 실제 증거로 마무리)
 
 - `[feat]` **기관 대시보드 셸 리디자인 구현 (라이트/녹색).** `docs/대시보드 목업.dc.html` 기준으로 다크→라이트 테마 전환 + 공통 셸 재설계.
   - `apps/dashboard/src/app/globals.css`: 색 토큰 라이트/녹색 전면 교체(--bg `#eef1ed`, --accent `#0a7d2c` 등), 녹색 그라데이션 사이드바·브랜드 로고·이모지 내비·하단 카드·상단 바 갱신 pill·아바타 스타일, 카드 내 진행 막대(`.metric-bar`)·상태 톤(`.tone-warn/.tone-err`)·흐름 강조(`.flow-step.accent`) 추가. 기존 클래스명 전부 유지(페이지 호환).

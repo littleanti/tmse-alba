@@ -12,6 +12,7 @@ import { AuditService } from '../audit/audit.service';
 import type { AuthUser } from '../../common/decorators/current-user.decorator';
 import { CreateJobDto } from './dto/create-job.dto';
 import { JobResponseDto, type JobRow } from './dto/job-response.dto';
+import { JobSummaryDto } from './dto/job-summary.dto';
 import type { JobStatus, TransitionBy } from './enums/job.enums';
 import { decideTransition, isTerminal } from './job.state-machine';
 import { JobRepository } from './job.repository';
@@ -112,6 +113,63 @@ export class JobService {
     await this.audit.record('job.created', 'Job', saved.id, { workType: saved.workType }, employerId);
 
     return JobResponseDto.from(saved);
+  }
+
+  /**
+   * GET /v3/jobs/mine (03_IMPL §M2.3.4) — 내 공고 목록 요약(구인자 내비게이션).
+   * employer 는 본인 공고만, system 은 전체. workDate desc → createdAt desc.
+   * 공고별 application 카운트는 groupBy(jobId,status) 1회 집계로 N+1 을 피하고,
+   * M4 데이터가 없으면 0 으로 디그레이드한다.
+   */
+  async listMine(actor: AuthUser): Promise<{ jobs: JobSummaryDto[] }> {
+    const where = actor.role === 'system' ? {} : { employerId: actor.id };
+    const rows = (await this.prisma.job.findMany({
+      where,
+      orderBy: [{ workDate: 'desc' }, { createdAt: 'desc' }],
+    })) as unknown as JobRow[];
+
+    // 공고별 신청 카운트(confirmed/applied) — 그룹 집계 1회.
+    const counts = new Map<string, { confirmed: number; applied: number }>();
+    const jobIds = rows.map((r) => r.id);
+    if (jobIds.length > 0) {
+      try {
+        const grouped = (await this.prisma.application.groupBy({
+          by: ['jobId', 'status'],
+          where: { jobId: { in: jobIds }, status: { in: ['confirmed', 'applied'] } },
+          _count: { _all: true },
+        } as never)) as unknown as Array<{
+          jobId: string;
+          status: string;
+          _count: { _all: number };
+        }>;
+        for (const g of grouped) {
+          const c = counts.get(g.jobId) ?? { confirmed: 0, applied: 0 };
+          if (g.status === 'confirmed') c.confirmed = g._count._all;
+          else if (g.status === 'applied') c.applied = g._count._all;
+          counts.set(g.jobId, c);
+        }
+      } catch {
+        // M4 미가용/집계 실패 시 0 디그레이드.
+      }
+    }
+
+    return {
+      jobs: rows.map((row) => {
+        const c = counts.get(row.id) ?? { confirmed: 0, applied: 0 };
+        const dto = new JobSummaryDto();
+        dto.id = row.id;
+        dto.title = row.title;
+        dto.workType = row.workType;
+        dto.workDate = toDateString(row.workDate);
+        dto.startTime = row.startTime;
+        dto.endTime = row.endTime;
+        dto.status = row.status;
+        dto.headcount = row.headcount;
+        dto.confirmedCount = c.confirmed;
+        dto.appliedCount = c.applied;
+        return dto;
+      }),
+    };
   }
 
   /** GET /v3/jobs/{id} (03_IMPL §M2.5/§M2.3.2) — 단건 + 역할별 가시성. */

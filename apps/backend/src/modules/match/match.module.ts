@@ -6,6 +6,7 @@ import { ApplicationController } from './application.controller';
 import { MatchService } from './match.service';
 import { ApplicationService } from './application.service';
 import { RecommendationsService } from './recommendations.service';
+import { WorkersService } from './workers.service';
 import { CandidateRepository } from './candidate.repository';
 import { HardFilterService } from './scoring/hard-filter.service';
 import { ScoringService } from './scoring/scoring.service';
@@ -41,6 +42,7 @@ import { WelfarePortImpl } from '../trust/adapters/welfare.port.impl';
     MatchService,
     ApplicationService,
     RecommendationsService,
+    WorkersService,
     CandidateRepository,
     HardFilterService,
     ScoringService,

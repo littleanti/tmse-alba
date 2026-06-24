@@ -247,12 +247,15 @@ G3 ─ S20─ S21─ S22
 - [ ] enum/태그 구조 확정: work_type·intensity·posture·load_weight·accessibility_tags (DB enum + JSONB 혼합)
 - [ ] JobModule 골격(controller/service/dto/entity/provider) + MapProvider 포트 + StubMapProvider(좌표 직접 입력/검증) 주입
 - [ ] POST /v3/jobs 구현: DTO 검증 → EmployerProfile 소유 확인 → 좌표 유효성(MapProvider) → status=open 생성 → AuditEvent 기록
+- [ ] GET /v3/jobs/mine 구현: JobService.listMine(actor), employer=본인 공고만, workDate desc→createdAt desc, application groupBy 집계(N+1 금지) — @Get('mine')을 @Get(':id') 보다 앞에 선언
 - [ ] GET /v3/jobs/{id} 구현: 단건 조회 + 역할별 가시성(소유 구인자/기관/시스템)
 - [ ] POST /v3/jobs/{id}/close 구현: 상태 머신 전이 + 종료/완료 공고 멱등 처리
 - [ ] 상태 머신 가드: open→matching→filled→done, 임의 시점 cancelled 허용 규칙을 service 레이어에 강제
 - [ ] recurrence_rule 컬럼 선반영(NULL 허용) + 복제 등록 헬퍼 (실제 재등록 스케줄러는 후순위)
 - [ ] 구인자 앱 폼 UI: 아이콘 그리드→날짜 피커→인원/일당 스텝퍼→픽업 토글→위치 핀 (단계 최소화로 1분 등록)
-- [ ] 테스트: 필수값 검증·좌표 유효성·상태 전이·1분 등록 UX 계측
+- [ ] 구인자 앱 내 공고 목록(GET /v3/jobs/mine) + 오늘 할 일 홈 요약 화면 — 하단 탭바 리디자인 목표와 연동
+- [ ] employer-web api.ts: listMyJobs(), JobSummary 인터페이스 추가
+- [ ] 테스트: 필수값 검증·좌표 유효성·상태 전이·1분 등록 UX 계측·/mine 라우트 순서(mine이 :id보다 앞) 확인
 
 ### M3 — AI 음성 접수 · `IMPL M3`
 
@@ -303,11 +306,15 @@ G3 ─ S20─ S21─ S22
 - [ ] POST /v3/jobs/{id}/apply: Application(applied)·rec=accepted·Audit 기록
 - [ ] POST /v3/applications/{id}/confirm: 정원·중복·룰 재검증 → applied→confirmed → application.confirmed 이벤트 발행
 - [ ] GET /v3/jobs/{id}/recommendations: 구인자 후보·확정 인원 현황 조회
+- [ ] GET /v3/jobs/{id}/workers 구현: match.controller.ts 추가, assertVisible 패턴 재사용, Application LEFT JOIN WorkCompletionProof+User, PII 마스킹(maskKoreanName), confirmed/completed/no_show 필터, confirmedAt asc 정렬
+- [ ] JobWorkerDto 추가(applicationId/seniorMaskedName/applicationStatus/proofStatus/verificationScore/confirmedAt), WorkersService 또는 RecommendationsService 형제 메서드
 - [ ] 정원 충족 시 Job.status=filled 전환 + 확정 알림 이벤트
 - [ ] 시니어 앱: 큰 카드 추천 UI + 원터치 신청 + TTS/햅틱 피드백
 - [ ] 구인자 앱: 추천·확정 인원 화면 + 정원 충족 알림 수신
+- [ ] 구인자 앱 오늘 근무자 목록(GET /v3/jobs/{id}/workers) + 드릴다운 내비게이션 — 하단 탭바 리디자인 목표와 연동
+- [ ] employer-web api.ts: getJobWorkers(), JobWorker 인터페이스 추가
 - [ ] KPI 계측점 심기: 단독 신청 완료율·추천→확정 전환율·신청→후보 제시 2분
-- [ ] 단위/통합 테스트: 룰 경계값·점수·상태 전이·동시성
+- [ ] 단위/통합 테스트: 룰 경계값·점수·상태 전이·동시성·/workers PII 마스킹·타인 공고 403
 
 ### M5 — 통근·출근 자동확인 · `IMPL M5`
 

@@ -32,6 +32,18 @@ export class JobController {
     return this.jobs.create(user.id, dto);
   }
 
+  /**
+   * GET /v3/jobs/mine — 내 공고 목록 요약(구인자 내비게이션).
+   * ★ 반드시 @Get(':id') 보다 먼저 선언한다 — ':id' 의 ParseUUIDPipe 가 'mine' 을 400 으로 막기 때문.
+   * employer 본인 공고만 / system 은 전체.
+   */
+  @Get('mine')
+  @Roles('employer', 'system')
+  async listMine(@CurrentUser() user: AuthUser | undefined) {
+    if (!user) throw new UnauthorizedException();
+    return this.jobs.listMine(user);
+  }
+
   /** GET /v3/jobs/{id} — 단건 조회(역할별 가시성). employer/agency_admin/system. */
   @Get(':id')
   @Roles('employer', 'agency_admin', 'system')

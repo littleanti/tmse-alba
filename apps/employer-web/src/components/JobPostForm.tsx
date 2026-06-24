@@ -16,6 +16,7 @@ import {
   type JobPosture,
   type JobLoadWeight,
 } from '@/lib/api';
+import ConfirmModal from './ConfirmModal';
 
 /**
  * 구인자 공고 등록 폼 (03_IMPL §M2.6 / 00_BUILD_CONTEXT §2 PWA 전환).
@@ -141,6 +142,7 @@ export default function JobPostForm() {
   const [elapsedSec, setElapsedSec] = useState<number | null>(null);
   const [closing, setClosing] = useState(false);
   const [closeMsg, setCloseMsg] = useState('');
+  const [closeModalOpen, setCloseModalOpen] = useState(false);
 
   // 프리필: 기본 작업지 + 마지막 일당
   useEffect(() => {
@@ -280,6 +282,7 @@ export default function JobPostForm() {
       setCloseMsg(err instanceof ApiError ? err.message : '공고 종료에 실패했습니다.');
     } finally {
       setClosing(false);
+      setCloseModalOpen(false);
     }
   }
 
@@ -309,6 +312,9 @@ export default function JobPostForm() {
         elapsedSec={elapsedSec}
         closing={closing}
         closeMsg={closeMsg}
+        closeModalOpen={closeModalOpen}
+        onAskClose={() => setCloseModalOpen(true)}
+        onCancelClose={() => setCloseModalOpen(false)}
         onClose={handleClose}
         onNew={handleNewPost}
       />
@@ -806,6 +812,9 @@ function CreatedView({
   elapsedSec,
   closing,
   closeMsg,
+  closeModalOpen,
+  onAskClose,
+  onCancelClose,
   onClose,
   onNew,
 }: {
@@ -813,88 +822,153 @@ function CreatedView({
   elapsedSec: number | null;
   closing: boolean;
   closeMsg: string;
+  closeModalOpen: boolean;
+  onAskClose: () => void;
+  onCancelClose: () => void;
   onClose: () => void;
   onNew: () => void;
 }) {
   const closed = job.status === 'cancelled' || job.status === 'done';
   const st = STATUS_LABEL[job.status] ?? { label: job.status, icon: '•' };
+  const badgeCls = `badge-${job.status}`;
+
+  // 종료됨 상태(목업 "공고 종료됨"): 회색 히어로 + 간단 요약.
+  if (closed) {
+    return (
+      <section aria-labelledby="closed-heading">
+        <div className="status-hero" role="status" aria-live="assertive">
+          <div className="status-hero-icon muted" aria-hidden="true">
+            🔴
+          </div>
+          <h2 id="closed-heading" className="status-hero-title">
+            공고를 종료했습니다
+          </h2>
+          <p className="status-hero-sub">
+            더 이상 신청을 받지 않아요.
+            <br />
+            확정된 인원은 그대로 유지됩니다.
+          </p>
+        </div>
+
+        <section
+          className="card"
+          style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem' }}
+        >
+          <span style={{ fontSize: '1.05rem', fontWeight: 800 }}>
+            {job.title} · {job.workDate}
+          </span>
+          <span className={`status-badge ${badgeCls}`}>
+            <span aria-hidden="true">{st.icon}</span> {st.label}
+          </span>
+        </section>
+
+        <button type="button" className="btn" onClick={onNew}>
+          <span aria-hidden="true">📝</span> 새 공고 등록
+        </button>
+
+        <p role="status" aria-live="polite" className="status-ok" style={{ minHeight: '1.2rem', marginTop: '0.75rem' }}>
+          {closeMsg}
+        </p>
+      </section>
+    );
+  }
+
+  // 등록 완료 상태(목업 "등록 완료"): 녹색 히어로 + 요약 카드 + 종료/새 공고.
   return (
     <section aria-labelledby="done-heading">
-      <div className="success-banner" role="status" aria-live="assertive">
-        <span aria-hidden="true" style={{ fontSize: '2.2rem' }}>
+      <div className="status-hero" role="status" aria-live="assertive">
+        <div className="status-hero-icon" aria-hidden="true">
           ✅
-        </span>
-        <div>
-          <h2 id="done-heading" style={{ margin: 0, fontSize: '1.3rem' }}>
-            공고가 등록되었어요!
-          </h2>
-          {elapsedSec != null && (
-            <p style={{ margin: '0.25rem 0 0' }} className="field-hint">
-              등록 소요 시간 {elapsedSec}초{elapsedSec <= 60 ? ' (1분 이내 ✓)' : ''}
-            </p>
-          )}
         </div>
+        <h2 id="done-heading" className="status-hero-title">
+          공고가 등록되었어요!
+        </h2>
+        {elapsedSec != null && (
+          <p className="status-hero-sub accent">
+            등록 소요 시간 {elapsedSec}초{elapsedSec <= 60 ? ' (1분 이내 ✓)' : ''}
+          </p>
+        )}
       </div>
 
-      <section className="card" style={{ marginTop: '1rem' }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem' }}>
-          <h3 style={{ margin: 0, fontSize: '1.2rem' }}>{job.title}</h3>
-          <span className={`status-badge status-${job.status}`}>
+      <section className="card">
+        <div
+          style={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            gap: '0.5rem',
+            marginBottom: '0.75rem',
+          }}
+        >
+          <h3 style={{ margin: 0, fontSize: '1.15rem', fontWeight: 800 }}>{job.title}</h3>
+          <span className={`status-badge ${badgeCls}`}>
             <span aria-hidden="true">{st.icon}</span> {st.label}
           </span>
         </div>
-        <dl style={{ margin: '1rem 0 0', display: 'grid', gridTemplateColumns: 'auto 1fr', gap: '0.5rem 1rem' }}>
-          <dt>작업 종류</dt>
-          <dd style={{ margin: 0 }}>{WORK_TYPE_LABEL[job.workType]}</dd>
-          <dt>날짜</dt>
-          <dd style={{ margin: 0 }}>
-            {job.workDate} {job.startTime}~{job.endTime}
-          </dd>
-          <dt>인원 / 일당</dt>
-          <dd style={{ margin: 0 }}>
-            {job.headcount}명 / {job.wagePerDay.toLocaleString('ko-KR')}원
-          </dd>
-          <dt>작업 위치</dt>
-          <dd style={{ margin: 0 }}>
-            {job.site.address ? `${job.site.address} ` : ''}
-            ({job.site.lat.toFixed(5)}, {job.site.lng.toFixed(5)})
-          </dd>
-          <dt>픽업</dt>
-          <dd style={{ margin: 0 }}>
-            {job.pickupRequired && job.pickup
-              ? `제공 (${job.pickup.lat.toFixed(5)}, ${job.pickup.lng.toFixed(5)})`
-              : '없음'}
-          </dd>
-          <dt>공고 ID</dt>
-          <dd style={{ margin: 0, wordBreak: 'break-all', fontFamily: 'monospace', fontSize: '0.85rem' }}>
-            {job.id}
-          </dd>
-        </dl>
+        <ul className="detail-list">
+          <li>
+            <span className="dl-label">작업 종류</span>
+            <span className="dl-value">{WORK_TYPE_LABEL[job.workType]}</span>
+          </li>
+          <li>
+            <span className="dl-label">날짜</span>
+            <span className="dl-value">
+              {job.workDate} {job.startTime}~{job.endTime}
+            </span>
+          </li>
+          <li>
+            <span className="dl-label">인원 · 일당</span>
+            <span className="dl-value">
+              {job.headcount}명 · {job.wagePerDay.toLocaleString('ko-KR')}원
+            </span>
+          </li>
+          <li>
+            <span className="dl-label">픽업</span>
+            <span className="dl-value">
+              {job.pickupRequired && job.pickup
+                ? `제공 (${job.pickup.lat.toFixed(5)}, ${job.pickup.lng.toFixed(5)})`
+                : '없음'}
+            </span>
+          </li>
+          <li>
+            <span className="dl-label">공고 ID</span>
+            <span className="dl-value faint" style={{ fontFamily: 'monospace', fontSize: '0.85rem' }}>
+              {job.id}
+            </span>
+          </li>
+        </ul>
       </section>
 
       <button
         type="button"
-        className="btn"
-        style={{ marginTop: '0.5rem' }}
-        onClick={onClose}
-        disabled={closed || closing}
+        className="btn danger"
+        style={{ marginBottom: '0.75rem' }}
+        onClick={onAskClose}
+        disabled={closing}
         aria-busy={closing}
       >
-        {closed ? '이미 종료된 공고입니다' : closing ? '종료 중…' : '공고 종료하기'}
+        {closing ? '종료 중…' : '공고 종료하기'}
       </button>
 
-      <button type="button" className="btn secondary" style={{ marginTop: '0.5rem' }} onClick={onNew}>
-        새 공고 등록
+      <button type="button" className="btn" onClick={onNew}>
+        <span aria-hidden="true">📝</span> 새 공고 등록
       </button>
 
-      <p
-        role="status"
-        aria-live="polite"
-        className="status-ok"
-        style={{ minHeight: '1.2rem', marginTop: '0.75rem' }}
-      >
+      <p role="status" aria-live="polite" className="status-ok" style={{ minHeight: '1.2rem', marginTop: '0.75rem' }}>
         {closeMsg}
       </p>
+
+      {/* 공고 종료 확인 모달(파괴적 — 적색) */}
+      <ConfirmModal
+        open={closeModalOpen}
+        title="공고를 종료할까요?"
+        description="종료하면 더 이상 신청을 받지 않아요. 이미 확정된 인원은 그대로 유지됩니다."
+        confirmLabel="공고 종료"
+        destructive
+        busy={closing}
+        onCancel={onCancelClose}
+        onConfirm={onClose}
+      />
     </section>
   );
 }

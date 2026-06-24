@@ -1514,8 +1514,37 @@ CREATE INDEX idx_job_program     ON job (program_id) WHERE program_id IS NOT NUL
 | 메서드 | 경로 | 허용 역할 | 성공 코드 |
 |---|---|---|---|
 | POST | `/v3/jobs` | employer, system | 201 |
+| GET | `/v3/jobs/mine` | employer, system | 200 |
 | GET | `/v3/jobs/{id}` | employer, agency_admin, system | 200 |
 | POST | `/v3/jobs/{id}/close` | employer, system | 200 |
+
+##### 3.4 `GET /v3/jobs/mine` — 내 공고 목록 요약
+
+> **라우트 선언 순서 필수**: `job.controller.ts`에서 `@Get('mine')` 핸들러를 `@Get(':id')` 보다 반드시 **앞에** 선언한다. NestJS는 등록 순서대로 라우트를 매칭하므로, `:id`가 먼저 등록되면 `ParseUUIDPipe`가 `"mine"` 문자열을 UUID로 파싱 실패하여 `400`을 반환한다.
+
+- **허용 역할**: `employer`(본인 공고만), `system`. `@Roles('employer','system')`.
+- **필터**: `employer` 역할은 `WHERE job.employerId = actor.id`. `system`은 필터 없음.
+- **정렬**: `workDate DESC, createdAt DESC`.
+- **성공 응답 `200 OK`**: `{ jobs: JobSummary[] }`
+
+```typescript
+// JobSummary DTO (apps/backend/src/modules/job/dto/job-summary.dto.ts)
+export class JobSummaryDto {
+  id: string;                    // UUID
+  title: string;
+  workType: JobWorkType;
+  workDate: string;              // 'YYYY-MM-DD'
+  startTime: string;             // 'HH:mm'
+  endTime: string;               // 'HH:mm'
+  status: JobStatus;
+  headcount: number;
+  confirmedCount: number;        // Application.status === 'confirmed' 집계
+  appliedCount: number;          // Application.status === 'applied' 집계
+}
+```
+
+- **구현 규약**: `JobService.listMine(actor)` 구현. 공고별 application 카운트는 groupBy jobId 단일 집계 쿼리(N+1 금지). 신청 없는 공고는 0 디그레이드(LEFT JOIN 또는 서브쿼리).
+- **상태코드**: `200`, `401`, `403`.
 
 ---
 
@@ -2466,6 +2495,86 @@ CREATE INDEX idx_application_senior       ON application (senior_id, status);
 ```
 
 - **상태코드**: 200, 403(타인 공고), 404. 시니어 개인정보는 마스킹(이름·연락처 비노출, `trust_band`로 추상화).
+
+##### 4.5 `GET /v3/jobs/{id}/workers` — 공고별 근무자 목록 (출근·검증 상태)
+
+- **파일**: `apps/backend/src/modules/match/match.controller.ts` (기존 `jobs/:id/recommendations` 핸들러 옆에 추가).
+- **역할(RBAC)**: `@Roles('employer','agency_admin','system')`. `employer`는 본인 공고만 — `recommendations` 의 `assertVisible` 패턴 재사용; 타인 공고 `employer`는 `403`.
+- **필터**: `Application.status IN ('confirmed', 'completed', 'no_show')`.
+- **정렬**: `confirmedAt ASC`.
+- **PII 정책**: 시니어 실명·연락처 절대 비노출. `masking.maskKoreanName(user.name)`으로 마스킹("김○○" 형식). `verificationScore`, `proofStatus`만 수치로 노출.
+- **응답 200**
+
+```json
+{
+  "jobId": "3f0c1a2b-...",
+  "headcount": 3,
+  "confirmedCount": 2,
+  "workers": [
+    {
+      "applicationId": "a1b2c3d4-...",
+      "seniorMaskedName": "김○○",
+      "applicationStatus": "confirmed",
+      "proofStatus": "verified",
+      "verificationScore": 82,
+      "confirmedAt": "2026-06-17T06:50:00+09:00"
+    },
+    {
+      "applicationId": "b2c3d4e5-...",
+      "seniorMaskedName": "박○○",
+      "applicationStatus": "confirmed",
+      "proofStatus": null,
+      "verificationScore": null,
+      "confirmedAt": "2026-06-17T06:52:00+09:00"
+    }
+  ]
+}
+```
+
+- **`JobWorker` DTO**:
+
+```typescript
+// apps/backend/src/modules/match/dto/job-worker.dto.ts
+export class JobWorkerDto {
+  applicationId: string;              // UUID
+  seniorMaskedName: string;           // masking.maskKoreanName(user.name)
+  applicationStatus: ApplicationStatus;
+  proofStatus: ProofStatus | null;    // WorkCompletionProof 존재 시, 없으면 null
+  verificationScore: number | null;   // WorkCompletionProof.verificationScore, 없으면 null
+  confirmedAt: string | null;         // ISO 8601 또는 null
+}
+```
+
+- **서비스 구현**: `match.controller.ts`에 신규 라우트 추가. 서비스 메서드는 `RecommendationsService` 형제 메서드 또는 `WorkersService`로 분리. 쿼리는 Application LEFT JOIN WorkCompletionProof + User 조인으로 단일 쿼리 처리.
+- **프론트 API 클라이언트** (`apps/employer-web/src/lib/api.ts`):
+
+```typescript
+export interface JobSummary {
+  id: string; title: string; workType: JobWorkType;
+  workDate: string; startTime: string; endTime: string;
+  status: JobStatus; headcount: number;
+  confirmedCount: number; appliedCount: number;
+}
+export async function listMyJobs(): Promise<{ jobs: JobSummary[] }> {
+  // GET /v3/jobs/mine, { auth: true }
+}
+
+export interface JobWorker {
+  applicationId: string; seniorMaskedName: string;
+  applicationStatus: ApplicationStatus;
+  proofStatus: ProofStatus | null;
+  verificationScore: number | null;
+  confirmedAt: string | null;
+}
+export async function getJobWorkers(jobId: string): Promise<{
+  jobId: string; headcount: number; confirmedCount: number; workers: JobWorker[];
+}> {
+  // GET /v3/jobs/{jobId}/workers, { auth: true }
+}
+// ProofStatus·ApplicationStatus·JobWorkType·JobStatus는 api.ts 기존 정의 재사용
+```
+
+- **상태코드**: `200`, `401`, `403`(타인 공고), `404`(공고 없음).
 
 ---
 

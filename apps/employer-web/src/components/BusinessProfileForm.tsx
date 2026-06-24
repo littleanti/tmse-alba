@@ -122,7 +122,7 @@ export default function BusinessProfileForm() {
   return (
     <form onSubmit={handleSave}>
       <section className="card" aria-labelledby="biz-heading">
-        <h2 id="biz-heading" style={{ marginTop: 0, fontSize: '1.3rem' }}>
+        <h2 id="biz-heading" className="section-title" style={{ marginTop: 0 }}>
           사업자 정보
         </h2>
 
@@ -186,7 +186,7 @@ export default function BusinessProfileForm() {
       </section>
 
       <section className="card" aria-labelledby="site-heading">
-        <h2 id="site-heading" style={{ marginTop: 0, fontSize: '1.3rem' }}>
+        <h2 id="site-heading" className="section-title" style={{ marginTop: 0 }}>
           기본 작업지 핀
         </h2>
         <p className="field-hint">
@@ -250,7 +250,7 @@ export default function BusinessProfileForm() {
 
       {serverProfile && (
         <section className="card" aria-labelledby="readback-heading" style={{ marginTop: '0.5rem' }}>
-          <h3 id="readback-heading" style={{ marginTop: 0, fontSize: '1.1rem' }}>
+          <h3 id="readback-heading" style={{ marginTop: 0, fontSize: '1.1rem', fontWeight: 800 }}>
             저장된 정보
           </h3>
           <dl style={{ margin: 0, display: 'grid', gridTemplateColumns: 'auto 1fr', gap: '0.4rem 1rem' }}>

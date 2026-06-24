@@ -285,9 +285,98 @@ DashboardMetric(id, agency_id, program_id, metric_key,
 | Method | Endpoint | 설명 |
 |---|---|---|
 | POST | `/v3/jobs` | 아이콘 기반 공고 생성 |
+| GET | `/v3/jobs/mine` | 내 공고 목록 요약 (구인자 목록 내비게이션용) |
+| GET | `/v3/jobs/{id}` | 공고 단건 조회 |
 | GET | `/v3/jobs/{id}/recommendations` | AI 추천 후보 현황 |
+| GET | `/v3/jobs/{id}/workers` | 공고별 근무자 목록 (출근·검증 상태 포함) |
 | POST | `/v3/jobs/{id}/close` | 공고 종료 |
 | POST | `/v3/applications/{id}/completion-confirm` | 근무 완료 전자확인 |
+
+> **라우트 순서 주의**: `GET /v3/jobs/mine`은 반드시 `GET /v3/jobs/:id`보다 **먼저** 선언해야 한다. `ParseUUIDPipe`가 붙은 `:id` 파라미터 라우트가 먼저 등록되면 `"mine"` 문자열이 UUID 검증에 실패(400)하여 요청이 차단된다(`job.controller.ts` 라우트 선언 순서 규약).
+
+#### 7.3.1 `GET /v3/jobs/mine` — 내 공고 목록 요약
+
+- **허용 역할**: `employer`(본인 공고만), `system`.
+- **필터**: `employer` 역할은 `where employerId = actor.id`. `system`은 전체.
+- **정렬**: `workDate DESC, createdAt DESC`.
+- **성공 응답 `200 OK`**:
+
+```json
+{
+  "jobs": [
+    {
+      "id": "3f0c1a2b-...",
+      "title": "사과 수확",
+      "workType": "harvest",
+      "workDate": "2026-06-17",
+      "startTime": "07:00",
+      "endTime": "12:00",
+      "status": "matching",
+      "headcount": 3,
+      "confirmedCount": 2,
+      "appliedCount": 1
+    }
+  ]
+}
+```
+
+- **`JobSummary` 스키마**:
+
+| 필드 | 타입 | 설명 |
+|---|---|---|
+| `id` | `string` (UUID) | 공고 ID |
+| `title` | `string` | 공고 제목 |
+| `workType` | `JobWorkType` | 작업 유형 |
+| `workDate` | `string` (YYYY-MM-DD) | 작업 날짜 |
+| `startTime` | `string` (HH:mm) | 시작 시간 |
+| `endTime` | `string` (HH:mm) | 종료 시간 |
+| `status` | `JobStatus` | 공고 상태 |
+| `headcount` | `number` | 모집 인원 |
+| `confirmedCount` | `number` | `Application.status === 'confirmed'` 집계 |
+| `appliedCount` | `number` | `Application.status === 'applied'` 집계 |
+
+- **구현 규약**: 공고별 application 카운트는 groupBy jobId 그룹 집계 1회로 처리(N+1 금지). 신청이 없으면 0 반환(LEFT JOIN 또는 서브쿼리 디그레이드).
+- **상태코드**: `200`, `401`, `403`.
+
+#### 7.3.2 `GET /v3/jobs/{id}/workers` — 공고별 근무자 목록
+
+- **허용 역할**: `employer`(본인 공고), `agency_admin`, `system`. 타인 공고 employer는 `403`.
+- **가시성 검증**: 기존 `GET /v3/jobs/{id}/recommendations`의 `assertVisible` 패턴 재사용 (`match.controller.ts` 또는 공용 가드).
+- **필터**: `Application.status IN ('confirmed', 'completed', 'no_show')`.
+- **정렬**: `confirmedAt ASC`.
+- **PII 정책**: 시니어 실명·연락처 절대 비노출. `masking.maskKoreanName(user.name)`으로 마스킹("김○○" 형식).
+- **성공 응답 `200 OK`**:
+
+```json
+{
+  "jobId": "3f0c1a2b-...",
+  "headcount": 3,
+  "confirmedCount": 2,
+  "workers": [
+    {
+      "applicationId": "a1b2c3d4-...",
+      "seniorMaskedName": "김○○",
+      "applicationStatus": "confirmed",
+      "proofStatus": "verified",
+      "verificationScore": 82,
+      "confirmedAt": "2026-06-17T06:50:00+09:00"
+    }
+  ]
+}
+```
+
+- **`JobWorker` 스키마**:
+
+| 필드 | 타입 | 설명 |
+|---|---|---|
+| `applicationId` | `string` (UUID) | 신청 ID |
+| `seniorMaskedName` | `string` | 마스킹된 이름 (실명 비노출) |
+| `applicationStatus` | `ApplicationStatus` | `confirmed` \| `completed` \| `no_show` 등 |
+| `proofStatus` | `ProofStatus \| null` | `WorkCompletionProof` 존재 시 그 status, 없으면 `null` |
+| `verificationScore` | `number \| null` | `WorkCompletionProof.verificationScore`, 없으면 `null` |
+| `confirmedAt` | `string \| null` | ISO 8601, 확정 시각 또는 `null` |
+
+- **상태코드**: `200`, `401`, `403`(타인 공고), `404`(공고 없음).
 
 ### 7.4 통근·출근
 

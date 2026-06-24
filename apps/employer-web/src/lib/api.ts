@@ -362,6 +362,57 @@ export function getJobRecommendations(
   });
 }
 
+/* ─────────────── 목록 내비게이션 (M2 /v3/jobs/mine · M4 /v3/jobs/{id}/workers) ─────────────── */
+/*
+ * 백엔드 계약: 03_IMPL §M2.3.4 (GET /v3/jobs/mine) · §M4.5 (GET /v3/jobs/{id}/workers).
+ * 응답 키는 JobSummaryDto / JobWorkersView 와 1:1(camelCase). 시니어 PII 는 마스킹.
+ * ProofStatus·ApplicationStatus·JobWorkType·JobStatus 타입은 위에서 정의한 것을 재사용.
+ */
+
+/** GET /v3/jobs/mine 항목 — 내 공고 목록 요약. */
+export interface JobSummary {
+  id: string;
+  title: string;
+  workType: JobWorkType;
+  workDate: string; // YYYY-MM-DD
+  startTime: string; // HH:mm
+  endTime: string; // HH:mm
+  status: JobStatus;
+  headcount: number;
+  confirmedCount: number; // applications.status === 'confirmed'
+  appliedCount: number; // applications.status === 'applied'
+}
+
+/** GET /v3/jobs/mine — 내 공고 목록(workDate desc → createdAt desc). 본인 공고만. */
+export function listMyJobs(): Promise<{ jobs: JobSummary[] }> {
+  return apiFetch<{ jobs: JobSummary[] }>('/jobs/mine', { auth: true });
+}
+
+/** GET /v3/jobs/{id}/workers 항목 — 근무자 출근/검증 상태(PII 마스킹). */
+export interface JobWorker {
+  applicationId: string;
+  seniorMaskedName: string; // 실명/연락처 비노출
+  applicationStatus: ApplicationStatus; // confirmed|completed|no_show 등
+  proofStatus: ProofStatus | null; // WorkCompletionProof 없으면 null
+  verificationScore: number | null; // WorkCompletionProof.verificationScore 또는 null
+  confirmedAt: string | null; // ISO 또는 null
+}
+
+/**
+ * GET /v3/jobs/{id}/workers — 공고별 근무자 목록(출근/검증 상태).
+ * 본인 공고만(403 타인). confirmed/completed/no_show 만 노출, confirmedAt asc.
+ */
+export function getJobWorkers(
+  jobId: string,
+): Promise<{ jobId: string; headcount: number; confirmedCount: number; workers: JobWorker[] }> {
+  return apiFetch<{
+    jobId: string;
+    headcount: number;
+    confirmedCount: number;
+    workers: JobWorker[];
+  }>(`/jobs/${jobId}/workers`, { auth: true });
+}
+
 /** 마지막 등록 일당 기억(1분 등록 프리필). */
 const LAST_WAGE_KEY = 'tmse_employer_last_wage';
 

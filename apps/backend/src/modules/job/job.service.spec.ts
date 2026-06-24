@@ -43,6 +43,9 @@ function makePrisma(opts: {
   job?: Record<string, unknown> | null;
   program?: Record<string, unknown> | null;
   adminAgencyId?: string | null;
+  jobs?: Record<string, unknown>[]; // listMine: findMany 결과
+  appGroups?: Array<{ jobId: string; status: string; _count: { _all: number } }>; // groupBy 결과
+  appGroupThrows?: boolean; // groupBy 실패(M4 미가용) 시뮬레이션
 } = {}) {
   const created: Record<string, unknown>[] = [];
   let jobRow = opts.job ?? null;
@@ -59,8 +62,15 @@ function makePrisma(opts: {
     user: {
       findUnique: jest.fn(async () => ({ id: AGENCY_ADMIN_ID, agencyId: opts.adminAgencyId ?? null })),
     },
+    application: {
+      groupBy: jest.fn(async () => {
+        if (opts.appGroupThrows) throw new Error('M4 unavailable');
+        return opts.appGroups ?? [];
+      }),
+    },
     job: {
       findUnique: jest.fn(async () => jobRow),
+      findMany: jest.fn(async () => opts.jobs ?? []),
       update: jest.fn(async ({ data }: { data: Record<string, unknown> }) => {
         jobRow = { ...(jobRow as object), ...data, updatedAt: new Date('2026-06-17T10:00:00Z') };
         return jobRow;
@@ -354,6 +364,89 @@ describe('JobService', () => {
       await expect(
         svc(prisma).close(JOB_ID, asActor('employer', EMPLOYER_ID)),
       ).rejects.toBeInstanceOf(NotFoundException);
+    });
+  });
+
+  describe('listMine (내 공고 목록 요약)', () => {
+    const JOB_A = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa';
+    const JOB_B = 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb';
+    const summaryRow = (over: Record<string, unknown>) => ({
+      id: JOB_A,
+      employerId: EMPLOYER_ID,
+      title: '사과 수확',
+      workType: 'harvest',
+      workDate: new Date('2026-06-20'),
+      startTime: '07:00',
+      endTime: '12:00',
+      status: 'open',
+      headcount: 3,
+      createdAt: new Date('2026-06-17T00:00:00Z'),
+      ...over,
+    });
+
+    it('본인 공고만(where employerId) + 요약 필드 매핑', async () => {
+      const prisma = makePrisma({ jobs: [summaryRow({})] });
+      const res = await svc(prisma).listMine(asActor('employer', EMPLOYER_ID));
+      expect(prisma.job.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { employerId: EMPLOYER_ID },
+          orderBy: [{ workDate: 'desc' }, { createdAt: 'desc' }],
+        }),
+      );
+      expect(res.jobs).toHaveLength(1);
+      expect(res.jobs[0]).toEqual({
+        id: JOB_A,
+        title: '사과 수확',
+        workType: 'harvest',
+        workDate: '2026-06-20',
+        startTime: '07:00',
+        endTime: '12:00',
+        status: 'open',
+        headcount: 3,
+        confirmedCount: 0,
+        appliedCount: 0,
+      });
+    });
+
+    it('system 은 전체(where 빈 객체)', async () => {
+      const prisma = makePrisma({ jobs: [summaryRow({})] });
+      await svc(prisma).listMine(asActor('system', 'sys'));
+      expect(prisma.job.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({ where: {} }),
+      );
+    });
+
+    it('application 카운트 그룹 집계(confirmed/applied) 1회로 반영', async () => {
+      const prisma = makePrisma({
+        jobs: [summaryRow({ id: JOB_A }), summaryRow({ id: JOB_B })],
+        appGroups: [
+          { jobId: JOB_A, status: 'confirmed', _count: { _all: 2 } },
+          { jobId: JOB_A, status: 'applied', _count: { _all: 5 } },
+          { jobId: JOB_B, status: 'confirmed', _count: { _all: 1 } },
+        ],
+      });
+      const res = await svc(prisma).listMine(asActor('employer', EMPLOYER_ID));
+      expect(prisma.application.groupBy).toHaveBeenCalledTimes(1);
+      const a = res.jobs.find((j) => j.id === JOB_A)!;
+      const b = res.jobs.find((j) => j.id === JOB_B)!;
+      expect(a.confirmedCount).toBe(2);
+      expect(a.appliedCount).toBe(5);
+      expect(b.confirmedCount).toBe(1);
+      expect(b.appliedCount).toBe(0);
+    });
+
+    it('groupBy 실패(M4 미가용) → 카운트 0 디그레이드', async () => {
+      const prisma = makePrisma({ jobs: [summaryRow({})], appGroupThrows: true });
+      const res = await svc(prisma).listMine(asActor('employer', EMPLOYER_ID));
+      expect(res.jobs[0].confirmedCount).toBe(0);
+      expect(res.jobs[0].appliedCount).toBe(0);
+    });
+
+    it('공고 없음 → 빈 목록(groupBy 호출 안 함)', async () => {
+      const prisma = makePrisma({ jobs: [] });
+      const res = await svc(prisma).listMine(asActor('employer', EMPLOYER_ID));
+      expect(res.jobs).toEqual([]);
+      expect(prisma.application.groupBy).not.toHaveBeenCalled();
     });
   });
 
