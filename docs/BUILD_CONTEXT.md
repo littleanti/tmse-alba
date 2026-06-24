@@ -1,6 +1,6 @@
 # 00 — BUILD CONTEXT (구현 에이전트 필독)
 
-이 파일은 `docs/03_IMPLEMENTATION_v1.md`(구현 명세)와 `docs/05_PLAN_v3.md`(마일스톤 계획)를
+이 파일은 `docs/IMPLEMENTATION.md`(구현 명세)와 `docs/PLAN.md`(마일스톤 계획)를
 **이 개발 환경의 제약에 맞게 조정**한 실행 규약이다. 구현/검증 에이전트는 작업 전 반드시 읽는다.
 
 ## 1. 환경 제약 (확정)
@@ -9,7 +9,7 @@
 - 사용 가능: Node 24, npm 8, Java 17, git. OS: Windows (Git Bash + PowerShell).
 
 ## 2. 핵심 결정 — 클라이언트는 모바일 웹앱(PWA)
-- 03_IMPL이 "Kotlin + Jetpack Compose"로 명시한 **시니어 앱 / 구인자 앱**은
+- IMPL이 "Kotlin + Jetpack Compose"로 명시한 **시니어 앱 / 구인자 앱**은
   **Next.js 모바일 웹앱(PWA)** 으로 구현한다. (네이티브 아님)
 - 근거: 모든 비즈니스 로직은 서버사이드다. STT/TTS/NLU는 Port로 텍스트만 수신,
   QR은 서버 발급 JWS 토큰, 지오펜스는 서버 `ST_DWithin`, 출근 방식은 `qr|nfc|gps|employer_confirm`로 추상화.
@@ -33,7 +33,7 @@ tmse-alba/
 
 ## 4. 외부 의존성은 전부 Mock (Port 뒤)
 - OTP(인증), STT/TTS/NLU, 지도(좌표 직접입력 Stub), PG/은행 지급, NFC/BLE 모두 **Mock/Stub 구현**.
-  실연동 금지. 03_IMPL §5 / 각 마일스톤 "외부 의존성 전략" 절을 따른다.
+  실연동 금지. IMPL §5 / 각 마일스톤 "외부 의존성 전략" 절을 따른다.
 
 ## 5. DB 전략 (Docker 없음 대응)
 - Prisma 스키마/마이그레이션 파일은 명세대로 **작성**한다(실행은 불가할 수 있음).
@@ -54,6 +54,6 @@ tmse-alba/
 - 커밋 메시지: `feat(M{n}): <요약>` 또는 `fix(M{n}): <요약>`. 본문에 무엇을 검증했는지 명시.
 
 ## 8. 작업 원칙
-- 03_IMPL 해당 마일스톤 절을 **단일 진실원천**으로 삼되, 위 환경 조정(웹앱/Mock/검증바)을 우선 적용한다.
+- IMPL 해당 마일스톤 절을 **단일 진실원천**으로 삼되, 위 환경 조정(웹앱/Mock/검증바)을 우선 적용한다.
 - 선행 마일스톤 산출물(이미 만든 모듈/스키마/Port)을 재사용한다. 중복 생성 금지.
 - 큰 설치(npm install)는 node_modules가 이미 있으면 생략한다.

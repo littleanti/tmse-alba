@@ -1,0 +1,850 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://cdn.jsdelivr.net">
+<link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.min.css" rel="stylesheet">
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;font-family:'Pretendard Variable',Pretendard,-apple-system,system-ui,sans-serif}
+  button{font-family:inherit;-webkit-tap-highlight-color:transparent}
+</style>
+</helmet>
+
+<div style="width:max-content;min-width:100%;min-height:100vh;box-sizing:border-box;padding:52px 56px 72px;background:#E7E5DF">
+
+  <div style="max-width:980px;margin-bottom:8px">
+    <div style="font-size:13px;font-weight:800;letter-spacing:1.6px;color:#0A7D2C;text-transform:uppercase">틈새알바 · 구인자</div>
+    <h1 style="font-size:36px;font-weight:800;margin:10px 0 8px;color:#19231D;letter-spacing:-1.2px">사업장 구인 — 구인자 화면 목업</h1>
+    <p style="font-size:17px;color:#5b645d;margin:0;line-height:1.55;max-width:700px">아이콘 몇 번으로 1분 안에 공고를 등록하는 구인자용 모바일 화면. 시니어 앱과 동일한 녹색 · 고대비 · 큰 터치 테마로, 5개 탭 전 페이지와 주요 동작·상태를 정리했습니다.</p>
+  </div>
+
+  <div style="display:flex;align-items:center;gap:12px;margin:40px 0 20px">
+    <span style="width:14px;height:14px;border-radius:50%;background:#0A7D2C"></span>
+    <span style="font-size:21px;font-weight:800;color:#19231D">핵심 화면 4종</span>
+    <span style="font-size:15px;color:#7a837c;font-weight:600">공고 등록 → 추천·확정 → 근무 확인 → 지급</span>
+  </div>
+
+  <div style="display:flex;gap:44px;align-items:flex-start">
+
+    <!-- ① 공고 등록 -->
+    <div style="flex:none;display:flex;flex-direction:column;gap:13px">
+      <span style="font-size:14px;font-weight:700;color:#5b645d;padding-left:6px">① 공고 등록</span>
+      <x-import component-from-global-scope="IOSDevice" from="./ios-frame.jsx" hint-size="402px,874px">
+        <div data-screen-label="공고 등록" style="height:100%;background:#F4F6F2;display:flex;flex-direction:column;color:#15201A;overflow:hidden">
+          <div style="padding:62px 22px 10px">
+            <div style="font-size:18px;font-weight:800;color:#0A7D2C">틈새알바 구인자</div>
+            <div style="font-size:25px;font-weight:800;letter-spacing:-0.6px;margin-top:6px">공고 등록</div>
+            <div style="font-size:15px;color:#6E7872;font-weight:600;margin-top:4px">아이콘 누르고 날짜만 고르면 1분이면 끝</div>
+          </div>
+          <div style="flex:1;padding:8px 20px 16px;overflow:auto;display:flex;flex-direction:column;gap:18px">
+            <div>
+              <div style="font-size:17px;font-weight:800;margin-bottom:10px">① 무슨 일인가요?</div>
+              <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px">
+                <div style="border:2px solid #0A7D2C;background:#E6F4EA;border-radius:16px;padding:14px 6px;display:flex;flex-direction:column;align-items:center;gap:6px"><span style="font-size:28px">🍎</span><span style="font-size:14px;font-weight:800;color:#0A7D2C">수확 ✓</span></div>
+                <div style="border:1px solid #E2E8E0;background:#fff;border-radius:16px;padding:14px 6px;display:flex;flex-direction:column;align-items:center;gap:6px"><span style="font-size:28px">🫙</span><span style="font-size:14px;font-weight:700;color:#4A5750">선별</span></div>
+                <div style="border:1px solid #E2E8E0;background:#fff;border-radius:16px;padding:14px 6px;display:flex;flex-direction:column;align-items:center;gap:6px"><span style="font-size:28px">🧹</span><span style="font-size:14px;font-weight:700;color:#4A5750">청소</span></div>
+                <div style="border:1px solid #E2E8E0;background:#fff;border-radius:16px;padding:14px 6px;display:flex;flex-direction:column;align-items:center;gap:6px"><span style="font-size:28px">🍽️</span><span style="font-size:14px;font-weight:700;color:#4A5750">설거지</span></div>
+                <div style="border:1px solid #E2E8E0;background:#fff;border-radius:16px;padding:14px 6px;display:flex;flex-direction:column;align-items:center;gap:6px"><span style="font-size:28px">📦</span><span style="font-size:14px;font-weight:700;color:#4A5750">포장</span></div>
+                <div style="border:1px solid #E2E8E0;background:#fff;border-radius:16px;padding:14px 6px;display:flex;flex-direction:column;align-items:center;gap:6px"><span style="font-size:28px">🧰</span><span style="font-size:14px;font-weight:700;color:#4A5750">기타</span></div>
+              </div>
+            </div>
+            <div>
+              <div style="font-size:14px;font-weight:700;color:#6E7872;margin-bottom:8px">제목 <span style="font-weight:600;color:#9aa89f">(작업을 고르면 자동으로 채워져요)</span></div>
+              <div style="background:#fff;border:1px solid #E2E8E0;border-radius:14px;padding:14px 16px;font-size:18px;font-weight:800">수확 도와주실 분</div>
+            </div>
+            <div>
+              <div style="font-size:17px;font-weight:800;margin-bottom:10px">② 언제 하나요?</div>
+              <div style="display:flex;gap:10px;margin-bottom:10px">
+                <button style="flex:1;border:1px solid #E2E8E0;background:#fff;border-radius:14px;padding:13px;font-size:16px;font-weight:700;color:#4A5750;cursor:pointer">📅 오늘</button>
+                <button style="flex:1;border:2px solid #0A7D2C;background:#E6F4EA;border-radius:14px;padding:13px;font-size:16px;font-weight:800;color:#0A7D2C;cursor:pointer">🌅 내일</button>
+              </div>
+              <div style="background:#fff;border:1px solid #E2E8E0;border-radius:14px;padding:14px 16px;font-size:17px;font-weight:700;display:flex;justify-content:space-between"><span style="color:#6E7872">작업 날짜</span><span>6월 17일</span></div>
+              <div style="display:flex;gap:10px;margin-top:10px">
+                <div style="flex:1;background:#fff;border:1px solid #E2E8E0;border-radius:14px;padding:14px 16px;font-size:16px;font-weight:700;display:flex;justify-content:space-between"><span style="color:#6E7872">시작</span><span>07:00</span></div>
+                <div style="flex:1;background:#fff;border:1px solid #E2E8E0;border-radius:14px;padding:14px 16px;font-size:16px;font-weight:700;display:flex;justify-content:space-between"><span style="color:#6E7872">종료</span><span>12:00</span></div>
+              </div>
+            </div>
+            <div>
+              <div style="font-size:17px;font-weight:800;margin-bottom:10px">③ 몇 명, 얼마인가요?</div>
+              <div style="display:flex;flex-direction:column;gap:10px">
+                <div style="background:#fff;border:1px solid #E2E8E0;border-radius:16px;padding:12px 14px;display:flex;align-items:center;gap:12px">
+                  <span style="font-size:15px;font-weight:700;color:#6E7872;flex:1">모집 인원</span>
+                  <button style="width:46px;height:46px;border-radius:13px;border:none;background:#E6F4EA;color:#0A7D2C;font-size:24px;font-weight:800;cursor:pointer">−</button>
+                  <span style="font-size:22px;font-weight:800;min-width:54px;text-align:center">3명</span>
+                  <button style="width:46px;height:46px;border-radius:13px;border:none;background:#E6F4EA;color:#0A7D2C;font-size:24px;font-weight:800;cursor:pointer">＋</button>
+                </div>
+                <div style="background:#fff;border:1px solid #E2E8E0;border-radius:16px;padding:12px 14px;display:flex;align-items:center;gap:12px">
+                  <span style="font-size:15px;font-weight:700;color:#6E7872;flex:1">일당<br><span style="font-size:12px;font-weight:600">세전</span></span>
+                  <button style="width:46px;height:46px;border-radius:13px;border:none;background:#E6F4EA;color:#0A7D2C;font-size:24px;font-weight:800;cursor:pointer">−</button>
+                  <span style="font-size:20px;font-weight:800;min-width:96px;text-align:center">90,000원</span>
+                  <button style="width:46px;height:46px;border-radius:13px;border:none;background:#E6F4EA;color:#0A7D2C;font-size:24px;font-weight:800;cursor:pointer">＋</button>
+                </div>
+              </div>
+            </div>
+            <div>
+              <div style="font-size:17px;font-weight:800">④ 작업 조건 <span style="font-size:13px;font-weight:600;color:#9aa89f">(그대로 둬도 돼요)</span></div>
+              <div style="display:flex;flex-direction:column;gap:14px;margin-top:12px">
+                <div>
+                  <div style="font-size:14px;font-weight:700;color:#6E7872;margin-bottom:8px">강도</div>
+                  <div style="display:flex;gap:8px">
+                    <span style="background:#fff;border:1px solid #E2E8E0;color:#4A5750;font-size:14px;font-weight:700;padding:9px 13px;border-radius:11px">🟢 낮음</span>
+                    <span style="background:#E6F4EA;border:2px solid #0A7D2C;color:#0A7D2C;font-size:14px;font-weight:800;padding:9px 13px;border-radius:11px">🟡 보통</span>
+                    <span style="background:#fff;border:1px solid #E2E8E0;color:#4A5750;font-size:14px;font-weight:700;padding:9px 13px;border-radius:11px">🔴 높음</span>
+                  </div>
+                </div>
+                <div>
+                  <div style="font-size:14px;font-weight:700;color:#6E7872;margin-bottom:8px">자세</div>
+                  <div style="display:flex;flex-wrap:wrap;gap:8px">
+                    <span style="background:#fff;border:1px solid #E2E8E0;color:#4A5750;font-size:14px;font-weight:700;padding:9px 13px;border-radius:11px">🪑 앉아서</span>
+                    <span style="background:#E6F4EA;border:2px solid #0A7D2C;color:#0A7D2C;font-size:14px;font-weight:800;padding:9px 13px;border-radius:11px">🧍 서서</span>
+                    <span style="background:#fff;border:1px solid #E2E8E0;color:#4A5750;font-size:14px;font-weight:700;padding:9px 13px;border-radius:11px">🔁 혼합</span>
+                    <span style="background:#fff;border:1px solid #E2E8E0;color:#4A5750;font-size:14px;font-weight:700;padding:9px 13px;border-radius:11px">🙇 허리굽힘</span>
+                  </div>
+                </div>
+                <div>
+                  <div style="font-size:14px;font-weight:700;color:#6E7872;margin-bottom:8px">짐 무게</div>
+                  <div style="display:flex;flex-wrap:wrap;gap:8px">
+                    <span style="background:#fff;border:1px solid #E2E8E0;color:#4A5750;font-size:14px;font-weight:700;padding:9px 13px;border-radius:11px">🆓 없음</span>
+                    <span style="background:#E6F4EA;border:2px solid #0A7D2C;color:#0A7D2C;font-size:14px;font-weight:800;padding:9px 13px;border-radius:11px">🪶 가벼움</span>
+                    <span style="background:#fff;border:1px solid #E2E8E0;color:#4A5750;font-size:14px;font-weight:700;padding:9px 13px;border-radius:11px">🎒 보통</span>
+                    <span style="background:#fff;border:1px solid #E2E8E0;color:#4A5750;font-size:14px;font-weight:700;padding:9px 13px;border-radius:11px">🏋️ 무거움</span>
+                  </div>
+                </div>
+                <div>
+                  <div style="font-size:14px;font-weight:700;color:#6E7872;margin-bottom:8px">편의시설 <span style="font-weight:600;color:#9aa89f">(여러 개)</span></div>
+                  <div style="display:flex;flex-wrap:wrap;gap:8px">
+                    <span style="background:#E6F4EA;border:2px solid #0A7D2C;color:#0A7D2C;font-size:14px;font-weight:800;padding:9px 13px;border-radius:11px">⛱️ 그늘</span>
+                    <span style="background:#E6F4EA;border:2px solid #0A7D2C;color:#0A7D2C;font-size:14px;font-weight:800;padding:9px 13px;border-radius:11px">🚻 화장실</span>
+                    <span style="background:#fff;border:1px solid #E2E8E0;color:#4A5750;font-size:14px;font-weight:700;padding:9px 13px;border-radius:11px">♿ 계단 없음</span>
+                    <span style="background:#fff;border:1px solid #E2E8E0;color:#4A5750;font-size:14px;font-weight:700;padding:9px 13px;border-radius:11px">🛋️ 휴게 공간</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div>
+              <div style="font-size:17px;font-weight:800;margin-bottom:10px">⑤ 픽업 (차량 제공)</div>
+              <div style="display:flex;align-items:center;justify-content:space-between;background:#fff;border:1px solid #E2E8E0;border-radius:16px;padding:14px 18px"><span style="font-size:16px;font-weight:800">🚐 픽업 제공함</span><div style="width:56px;height:32px;border-radius:999px;background:#0A7D2C;position:relative"><span style="position:absolute;top:3px;right:3px;width:26px;height:26px;border-radius:50%;background:#fff"></span></div></div>
+              <div style="background:#fff;border:1px solid #E2E8E0;border-radius:14px;padding:14px 16px;font-size:16px;font-weight:700;display:flex;justify-content:space-between;margin-top:10px"><span style="color:#6E7872">집결지</span><span>마을회관 앞</span></div>
+            </div>
+            <div>
+              <div style="font-size:17px;font-weight:800;margin-bottom:10px">⑥ 작업 위치</div>
+              <div style="height:130px;border-radius:14px;background:repeating-linear-gradient(45deg,#EDF1ED,#EDF1ED 10px,#F4F7F4 10px,#F4F7F4 20px);border:1px solid #E2E8E0;display:flex;align-items:center;justify-content:center;font-size:36px;margin-bottom:10px">📍</div>
+              <div style="display:flex;gap:10px;margin-bottom:10px">
+                <div style="flex:1;background:#fff;border:1px solid #E2E8E0;border-radius:13px;padding:12px 14px;font-size:15px;font-weight:700">위도 36.123</div>
+                <div style="flex:1;background:#fff;border:1px solid #E2E8E0;border-radius:13px;padding:12px 14px;font-size:15px;font-weight:700">경도 127.456</div>
+              </div>
+              <div style="background:#fff;border:1px solid #E2E8E0;border-radius:13px;padding:12px 14px;font-size:15px;font-weight:700;color:#6E7872">주소 · 충북 ○○군 ○○면 햇살로 12</div>
+            </div>
+            <button style="border:none;background:#0A7D2C;color:#fff;border-radius:20px;padding:20px;font-size:22px;font-weight:800;box-shadow:0 10px 22px rgba(10,125,44,.28);cursor:pointer">공고 등록하기</button>
+          </div>
+          <div style="flex:none;display:flex;border-top:1px solid #E2E8E0;background:#fff;padding:10px 4px 28px">
+            <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:4px"><span style="font-size:21px">📝</span><span style="font-size:12px;font-weight:800;color:#0A7D2C">공고 등록</span></div>
+            <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:4px"><span style="font-size:21px;opacity:.5">👥</span><span style="font-size:12px;font-weight:600;color:#9aa89f">추천·확정</span></div>
+            <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:4px"><span style="font-size:21px;opacity:.5">✅</span><span style="font-size:12px;font-weight:600;color:#9aa89f">근무 확인</span></div>
+            <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:4px"><span style="font-size:21px;opacity:.5">💳</span><span style="font-size:12px;font-weight:600;color:#9aa89f">지급</span></div>
+            <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:4px"><span style="font-size:21px;opacity:.5">🏢</span><span style="font-size:12px;font-weight:600;color:#9aa89f">사업장</span></div>
+          </div>
+        </div>
+      </x-import>
+    </div>
+
+    <!-- ② 추천·확정 -->
+    <div style="flex:none;display:flex;flex-direction:column;gap:13px">
+      <span style="font-size:14px;font-weight:700;color:#5b645d;padding-left:6px">② 추천·확정</span>
+      <x-import component-from-global-scope="IOSDevice" from="./ios-frame.jsx" hint-size="402px,874px">
+        <div data-screen-label="추천·확정" style="height:100%;background:#F4F6F2;display:flex;flex-direction:column;color:#15201A;overflow:hidden">
+          <div style="padding:62px 22px 8px">
+            <div style="font-size:25px;font-weight:800;letter-spacing:-0.6px">추천·확정 인원</div>
+            <div style="font-size:15px;color:#6E7872;font-weight:600;margin-top:4px">사과 수확 · 6월 17일 공고</div>
+          </div>
+          <div style="flex:1;padding:10px 20px 16px;overflow:auto;display:flex;flex-direction:column;gap:14px">
+            <div style="background:#fff;border:1px solid #E2E8E0;border-radius:22px;padding:18px 20px;box-shadow:0 3px 10px rgba(0,0,0,.05)">
+              <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">
+                <span style="font-size:18px;font-weight:800">공고 현황</span>
+                <span style="background:#E6F4EA;color:#0A7D2C;font-size:14px;font-weight:800;padding:5px 13px;border-radius:999px">🟢 모집 중</span>
+              </div>
+              <div style="display:flex;align-items:baseline;justify-content:space-between;margin-bottom:8px"><span style="font-size:16px;font-weight:700;color:#6E7872">확정 인원</span><span style="font-size:26px;font-weight:800"><span style="color:#0A7D2C">2</span> / 3명</span></div>
+              <div style="height:14px;border-radius:999px;background:#EEF2EE;overflow:hidden"><div style="width:66%;height:100%;background:#0A7D2C;border-radius:999px"></div></div>
+              <div style="font-size:14px;color:#8a938c;font-weight:600;margin-top:8px">신청 5명 · 확정 2명</div>
+            </div>
+            <div>
+              <div style="font-size:17px;font-weight:800;margin:2px 0 8px">추천 후보 5명</div>
+              <div style="background:#fff;border:1px solid #E2E8E0;border-radius:22px;padding:6px 18px;box-shadow:0 2px 8px rgba(0,0,0,.04)">
+                <div style="display:flex;align-items:center;gap:12px;padding:14px 0;border-bottom:1px solid #EEF2EE">
+                  <span style="width:40px;height:40px;border-radius:50%;background:#0A7D2C;color:#fff;display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:800">1</span>
+                  <div style="flex:1"><div style="font-size:18px;font-weight:800">김○○</div><div style="font-size:13px;color:#6E7872;font-weight:600">거리 1.2km · 점수 0.87</div></div>
+                  <span style="background:#E6F4EA;color:#0A7D2C;font-size:13px;font-weight:800;padding:5px 12px;border-radius:999px">확정</span>
+                </div>
+                <div style="display:flex;align-items:center;gap:12px;padding:14px 0;border-bottom:1px solid #EEF2EE">
+                  <span style="width:40px;height:40px;border-radius:50%;background:#0A7D2C;color:#fff;display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:800">2</span>
+                  <div style="flex:1"><div style="font-size:18px;font-weight:800">박○○</div><div style="font-size:13px;color:#6E7872;font-weight:600">거리 2.0km · 점수 0.81</div></div>
+                  <span style="background:#E6F4EA;color:#0A7D2C;font-size:13px;font-weight:800;padding:5px 12px;border-radius:999px">확정</span>
+                </div>
+                <div style="display:flex;align-items:center;gap:12px;padding:14px 0">
+                  <span style="width:40px;height:40px;border-radius:50%;background:#EEF2EE;color:#6E7872;display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:800">3</span>
+                  <div style="flex:1"><div style="font-size:18px;font-weight:800">이○○</div><div style="font-size:13px;color:#6E7872;font-weight:600">거리 3.4km · 점수 0.74</div></div>
+                  <button style="border:1.5px solid #0A7D2C;background:#fff;color:#0A7D2C;font-size:14px;font-weight:800;padding:8px 16px;border-radius:999px;cursor:pointer">확정</button>
+                </div>
+              </div>
+            </div>
+            <div style="display:flex;align-items:center;justify-content:space-between;background:#fff;border:1px solid #E2E8E0;border-radius:16px;padding:12px 18px">
+              <span style="font-size:16px;font-weight:700">🔄 자동 갱신</span>
+              <span style="background:#0A7D2C;color:#fff;font-size:14px;font-weight:800;padding:5px 14px;border-radius:999px">켜짐</span>
+            </div>
+          </div>
+          <div style="flex:none;display:flex;border-top:1px solid #E2E8E0;background:#fff;padding:10px 4px 28px">
+            <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:4px"><span style="font-size:21px;opacity:.5">📝</span><span style="font-size:12px;font-weight:600;color:#9aa89f">공고 등록</span></div>
+            <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:4px"><span style="font-size:21px">👥</span><span style="font-size:12px;font-weight:800;color:#0A7D2C">추천·확정</span></div>
+            <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:4px"><span style="font-size:21px;opacity:.5">✅</span><span style="font-size:12px;font-weight:600;color:#9aa89f">근무 확인</span></div>
+            <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:4px"><span style="font-size:21px;opacity:.5">💳</span><span style="font-size:12px;font-weight:600;color:#9aa89f">지급</span></div>
+            <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:4px"><span style="font-size:21px;opacity:.5">🏢</span><span style="font-size:12px;font-weight:600;color:#9aa89f">사업장</span></div>
+          </div>
+        </div>
+      </x-import>
+    </div>
+
+    <!-- ③ 근무 확인 -->
+    <div style="flex:none;display:flex;flex-direction:column;gap:13px">
+      <span style="font-size:14px;font-weight:700;color:#5b645d;padding-left:6px">③ 근무 확인</span>
+      <x-import component-from-global-scope="IOSDevice" from="./ios-frame.jsx" hint-size="402px,874px">
+        <div data-screen-label="근무 확인" style="height:100%;background:#F4F6F2;display:flex;flex-direction:column;color:#15201A;overflow:hidden">
+          <div style="padding:62px 22px 8px">
+            <div style="font-size:25px;font-weight:800;letter-spacing:-0.6px">근무 완료 확인</div>
+            <div style="font-size:15px;color:#6E7872;font-weight:600;margin-top:4px">출근 신호를 보고 완료를 전자확인하세요</div>
+          </div>
+          <div style="flex:1;padding:12px 20px 16px;overflow:auto;display:flex;flex-direction:column;gap:14px">
+            <div style="background:#fff;border:1px solid #E2E8E0;border-radius:14px;padding:14px 16px;font-size:16px;font-weight:700;color:#9aa89f">신청 번호 · a1b2c3d4…</div>
+            <div style="background:#fff;border:1px solid #E2E8E0;border-radius:22px;padding:18px 20px;box-shadow:0 3px 10px rgba(0,0,0,.05)">
+              <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px">
+                <span style="font-size:18px;font-weight:800;color:#0A7D2C">✅ 근무 완료 확인됨</span>
+                <span style="font-size:15px;font-weight:800;color:#6E7872">점수 82</span>
+              </div>
+              <div style="display:flex;flex-direction:column;gap:13px">
+                <div style="display:flex;align-items:center;gap:12px"><span style="font-size:13px;font-weight:700;color:#6E7872;width:92px">QR / NFC</span><div style="flex:1;height:12px;border-radius:999px;background:#EEF2EE;overflow:hidden"><div style="width:80%;height:100%;background:#0A7D2C"></div></div><span style="font-size:14px;font-weight:800;width:30px;text-align:right">80</span></div>
+                <div style="display:flex;align-items:center;gap:12px"><span style="font-size:13px;font-weight:700;color:#6E7872;width:92px">위치(지오펜스)</span><div style="flex:1;height:12px;border-radius:999px;background:#EEF2EE;overflow:hidden"><div style="width:60%;height:100%;background:#0A7D2C"></div></div><span style="font-size:14px;font-weight:800;width:30px;text-align:right">60</span></div>
+                <div style="display:flex;align-items:center;gap:12px"><span style="font-size:13px;font-weight:700;color:#6E7872;width:92px">시간대</span><div style="flex:1;height:12px;border-radius:999px;background:#EEF2EE;overflow:hidden"><div style="width:95%;height:100%;background:#0A7D2C"></div></div><span style="font-size:14px;font-weight:800;width:30px;text-align:right">95</span></div>
+                <div style="display:flex;align-items:center;gap:12px"><span style="font-size:13px;font-weight:700;color:#6E7872;width:92px">구인자 확인</span><div style="flex:1;height:12px;border-radius:999px;background:#EEF2EE;overflow:hidden"><div style="width:100%;height:100%;background:#0A7D2C"></div></div><span style="font-size:14px;font-weight:800;width:30px;text-align:right">100</span></div>
+              </div>
+            </div>
+            <div style="background:#fff;border:1px solid #E2E8E0;border-radius:22px;padding:18px 20px;box-shadow:0 3px 10px rgba(0,0,0,.05)">
+              <div style="font-size:16px;font-weight:800;margin-bottom:10px">근무 완료 확인</div>
+              <div style="background:#F4F6F2;border:1px solid #E2E8E0;border-radius:14px;padding:14px;font-size:15px;color:#9aa89f;margin-bottom:14px">메모 (선택) · 예: 정상 근무 완료</div>
+              <button style="width:100%;border:none;background:#0A7D2C;color:#fff;border-radius:18px;padding:18px;font-size:21px;font-weight:800;box-shadow:0 8px 18px rgba(10,125,44,.26);cursor:pointer">✔ 근무 완료 확인</button>
+            </div>
+          </div>
+          <div style="flex:none;display:flex;border-top:1px solid #E2E8E0;background:#fff;padding:10px 4px 28px">
+            <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:4px"><span style="font-size:21px;opacity:.5">📝</span><span style="font-size:12px;font-weight:600;color:#9aa89f">공고 등록</span></div>
+            <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:4px"><span style="font-size:21px;opacity:.5">👥</span><span style="font-size:12px;font-weight:600;color:#9aa89f">추천·확정</span></div>
+            <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:4px"><span style="font-size:21px">✅</span><span style="font-size:12px;font-weight:800;color:#0A7D2C">근무 확인</span></div>
+            <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:4px"><span style="font-size:21px;opacity:.5">💳</span><span style="font-size:12px;font-weight:600;color:#9aa89f">지급</span></div>
+            <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:4px"><span style="font-size:21px;opacity:.5">🏢</span><span style="font-size:12px;font-weight:600;color:#9aa89f">사업장</span></div>
+          </div>
+        </div>
+      </x-import>
+    </div>
+
+    <!-- ④ 지급 -->
+    <div style="flex:none;display:flex;flex-direction:column;gap:13px">
+      <span style="font-size:14px;font-weight:700;color:#5b645d;padding-left:6px">④ 지급</span>
+      <x-import component-from-global-scope="IOSDevice" from="./ios-frame.jsx" hint-size="402px,874px">
+        <div data-screen-label="지급" style="height:100%;background:#F4F6F2;display:flex;flex-direction:column;color:#15201A;overflow:hidden">
+          <div style="padding:62px 22px 8px">
+            <div style="font-size:25px;font-weight:800;letter-spacing:-0.6px">지급 예정 · 내 부담</div>
+            <div style="font-size:15px;color:#6E7872;font-weight:600;margin-top:4px">사과 수확 · 김○○ 근무 완료</div>
+          </div>
+          <div style="flex:1;padding:12px 20px 16px;overflow:auto;display:flex;flex-direction:column;gap:14px">
+            <div style="background:#fff;border:1px solid #E2E8E0;border-radius:24px;padding:22px;box-shadow:0 4px 14px rgba(0,0,0,.05)">
+              <div style="font-size:16px;font-weight:700;color:#6E7872">내 부담액 (구인자)</div>
+              <div style="font-size:46px;font-weight:800;letter-spacing:-1.5px;margin:6px 0 4px;color:#0A7D2C">54,000원</div>
+              <div style="font-size:14px;color:#8a938c;font-weight:600;line-height:1.5">세전 일당 90,000원 중 기관 지원금을 뺀 금액입니다.</div>
+            </div>
+            <div style="background:#fff;border:1px solid #E2E8E0;border-radius:22px;padding:18px 20px;box-shadow:0 2px 8px rgba(0,0,0,.04)">
+              <div style="font-size:16px;font-weight:800;margin-bottom:12px">부담 구성</div>
+              <div style="height:20px;border-radius:999px;overflow:hidden;display:flex;margin-bottom:14px"><div style="width:60%;background:#0A7D2C"></div><div style="width:40%;background:#A9C8B2"></div></div>
+              <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px"><span style="width:14px;height:14px;border-radius:4px;background:#0A7D2C"></span><span style="flex:1;font-size:16px;font-weight:700">구인자 부담</span><span style="font-size:18px;font-weight:800">54,000원</span></div>
+              <div style="display:flex;align-items:center;gap:10px"><span style="width:14px;height:14px;border-radius:4px;background:#A9C8B2"></span><span style="flex:1;font-size:16px;font-weight:700;color:#6E7872">기관 지원금</span><span style="font-size:18px;font-weight:800;color:#6E7872">36,000원</span></div>
+            </div>
+            <div style="background:#fff;border:1px solid #E2E8E0;border-radius:22px;padding:18px 20px;box-shadow:0 2px 8px rgba(0,0,0,.04)">
+              <div style="font-size:16px;font-weight:800;margin-bottom:12px">지급 상세</div>
+              <div style="display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid #EEF2EE;font-size:16px"><span style="color:#6E7872;font-weight:600">세전 일당</span><span style="font-weight:700">90,000원</span></div>
+              <div style="display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid #EEF2EE;font-size:16px"><span style="color:#6E7872;font-weight:600">원천세</span><span style="font-weight:700">2,970원</span></div>
+              <div style="display:flex;justify-content:space-between;padding:12px 0 4px;font-size:17px"><span style="font-weight:800">시니어 실지급액</span><span style="font-weight:800;color:#0A7D2C">87,030원</span></div>
+              <div style="font-size:13px;color:#8a938c;font-weight:600;margin-top:8px">2026년 기준 · 적용 룰 버전 v3</div>
+            </div>
+          </div>
+          <div style="flex:none;display:flex;border-top:1px solid #E2E8E0;background:#fff;padding:10px 4px 28px">
+            <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:4px"><span style="font-size:21px;opacity:.5">📝</span><span style="font-size:12px;font-weight:600;color:#9aa89f">공고 등록</span></div>
+            <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:4px"><span style="font-size:21px;opacity:.5">👥</span><span style="font-size:12px;font-weight:600;color:#9aa89f">추천·확정</span></div>
+            <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:4px"><span style="font-size:21px;opacity:.5">✅</span><span style="font-size:12px;font-weight:600;color:#9aa89f">근무 확인</span></div>
+            <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:4px"><span style="font-size:21px">💳</span><span style="font-size:12px;font-weight:800;color:#0A7D2C">지급</span></div>
+            <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:4px"><span style="font-size:21px;opacity:.5">🏢</span><span style="font-size:12px;font-weight:600;color:#9aa89f">사업장</span></div>
+          </div>
+        </div>
+      </x-import>
+    </div>
+
+  </div>
+
+  <!-- ===== 본인 인증 · 사업장 정보 ===== -->
+  <div style="display:flex;align-items:center;gap:12px;margin:48px 0 20px">
+    <span style="width:14px;height:14px;border-radius:50%;background:#0A7D2C"></span>
+    <span style="font-size:21px;font-weight:800;color:#19231D">본인 인증 · 사업장 정보</span>
+    <span style="font-size:15px;color:#7a837c;font-weight:600">휴대폰 인증 → 사업장 정보</span>
+  </div>
+  <div style="display:flex;gap:44px;align-items:flex-start">
+
+    <div style="flex:none;display:flex;flex-direction:column;gap:13px">
+      <span style="font-size:14px;font-weight:700;color:#5b645d;padding-left:6px">본인 인증 ① 번호</span>
+      <x-import component-from-global-scope="IOSDevice" from="./ios-frame.jsx" hint-size="402px,874px">
+        <div data-screen-label="구인자 인증 번호" style="height:100%;background:#F4F6F2;display:flex;flex-direction:column;color:#15201A;overflow:hidden">
+          <div style="padding:72px 24px 0;font-size:19px;font-weight:800;color:#0A7D2C">틈새알바 구인자</div>
+          <div style="flex:1;display:flex;flex-direction:column;justify-content:center;gap:22px;padding:0 24px 40px">
+            <div>
+              <div style="font-size:30px;font-weight:800;letter-spacing:-0.8px">본인 인증</div>
+              <div style="font-size:17px;color:#6E7872;font-weight:600;margin-top:10px;line-height:1.5">번호를 입력하면 인증번호 문자를 보내드립니다.</div>
+            </div>
+            <div>
+              <div style="font-size:17px;font-weight:800;margin-bottom:10px">휴대폰 번호</div>
+              <div style="background:#fff;border:1.5px solid #E2E8E0;border-radius:18px;padding:20px;font-size:24px;font-weight:800;color:#9aa89f">010-1234-5678</div>
+            </div>
+            <button style="border:none;background:#0A7D2C;color:#fff;border-radius:20px;padding:22px;font-size:24px;font-weight:800;box-shadow:0 10px 22px rgba(10,125,44,.28);cursor:pointer">인증번호 받기</button>
+          </div>
+        </div>
+      </x-import>
+    </div>
+
+    <div style="flex:none;display:flex;flex-direction:column;gap:13px">
+      <span style="font-size:14px;font-weight:700;color:#5b645d;padding-left:6px">본인 인증 ② 코드</span>
+      <x-import component-from-global-scope="IOSDevice" from="./ios-frame.jsx" hint-size="402px,874px">
+        <div data-screen-label="구인자 인증 코드" style="height:100%;background:#F4F6F2;display:flex;flex-direction:column;color:#15201A;overflow:hidden">
+          <div style="padding:72px 24px 0;font-size:19px;font-weight:800;color:#0A7D2C">틈새알바 구인자</div>
+          <div style="flex:1;display:flex;flex-direction:column;justify-content:center;gap:20px;padding:0 24px 40px">
+            <div>
+              <div style="font-size:30px;font-weight:800;letter-spacing:-0.8px">인증번호 6자리</div>
+              <div style="font-size:17px;color:#6E7872;font-weight:600;margin-top:10px;line-height:1.5">010-1234-5678 로 전송했어요 (개발용 000000)</div>
+            </div>
+            <div style="display:flex;gap:9px;justify-content:center">
+              <div style="flex:1;height:66px;border:1.5px solid #0A7D2C;border-radius:14px;background:#fff;display:flex;align-items:center;justify-content:center;font-size:30px;font-weight:800">0</div>
+              <div style="flex:1;height:66px;border:1.5px solid #0A7D2C;border-radius:14px;background:#fff;display:flex;align-items:center;justify-content:center;font-size:30px;font-weight:800">0</div>
+              <div style="flex:1;height:66px;border:1.5px solid #0A7D2C;border-radius:14px;background:#fff;display:flex;align-items:center;justify-content:center;font-size:30px;font-weight:800">0</div>
+              <div style="flex:1;height:66px;border:1.5px solid #E2E8E0;border-radius:14px;background:#fff"></div>
+              <div style="flex:1;height:66px;border:1.5px solid #E2E8E0;border-radius:14px;background:#fff"></div>
+              <div style="flex:1;height:66px;border:1.5px solid #E2E8E0;border-radius:14px;background:#fff"></div>
+            </div>
+            <div style="text-align:center;font-size:16px;font-weight:700;color:#9A6B00">남은 시간 2:49</div>
+            <button style="border:none;background:#0A7D2C;color:#fff;border-radius:20px;padding:22px;font-size:24px;font-weight:800;box-shadow:0 10px 22px rgba(10,125,44,.28);cursor:pointer">인증 완료</button>
+            <button style="border:1px solid #DDE4DC;background:#fff;border-radius:18px;padding:16px;font-size:18px;font-weight:700;color:#4A5750;cursor:pointer">다시 받기</button>
+          </div>
+        </div>
+      </x-import>
+    </div>
+
+    <div style="flex:none;display:flex;flex-direction:column;gap:13px">
+      <span style="font-size:14px;font-weight:700;color:#5b645d;padding-left:6px">사업장 정보</span>
+      <x-import component-from-global-scope="IOSDevice" from="./ios-frame.jsx" hint-size="402px,874px">
+        <div data-screen-label="사업장 정보" style="height:100%;background:#F4F6F2;display:flex;flex-direction:column;color:#15201A;overflow:hidden">
+          <div style="padding:62px 22px 8px"><span style="font-size:25px;font-weight:800;letter-spacing:-0.6px">사업장 정보</span></div>
+          <div style="flex:1;padding:8px 20px 16px;overflow:auto;display:flex;flex-direction:column;gap:16px">
+            <div style="background:#fff;border:1px solid #E2E8E0;border-radius:20px;padding:18px 20px">
+              <div style="font-size:17px;font-weight:800;margin-bottom:12px">사업자 정보</div>
+              <div style="font-size:14px;font-weight:700;color:#6E7872;margin-bottom:6px">사업자명 *</div>
+              <div style="background:#F4F6F2;border:1px solid #E2E8E0;border-radius:13px;padding:13px 15px;font-size:17px;font-weight:800;margin-bottom:12px">햇살 과수원</div>
+              <div style="font-size:14px;font-weight:700;color:#6E7872;margin-bottom:6px">업종 (선택)</div>
+              <div style="background:#F4F6F2;border:1px solid #E2E8E0;border-radius:13px;padding:13px 15px;font-size:17px;font-weight:700;margin-bottom:12px">과수원</div>
+              <div style="font-size:14px;font-weight:700;color:#6E7872;margin-bottom:6px">지급 방식</div>
+              <div style="background:#F4F6F2;border:1px solid #E2E8E0;border-radius:13px;padding:13px 15px;font-size:17px;font-weight:700;display:flex;justify-content:space-between"><span>계좌 이체</span><span style="color:#9aa89f">▾</span></div>
+            </div>
+            <div style="background:#fff;border:1px solid #E2E8E0;border-radius:20px;padding:18px 20px">
+              <div style="font-size:17px;font-weight:800;margin-bottom:4px">기본 작업지 핀</div>
+              <div style="font-size:13px;color:#8a938c;font-weight:600;margin-bottom:12px">공고 등록 시 기본값으로 재사용됩니다</div>
+              <div style="height:120px;border-radius:14px;background:repeating-linear-gradient(45deg,#EDF1ED,#EDF1ED 10px,#F4F7F4 10px,#F4F7F4 20px);border:1px solid #E2E8E0;display:flex;align-items:center;justify-content:center;font-size:34px;position:relative;margin-bottom:12px">📍</div>
+              <div style="display:flex;gap:10px">
+                <div style="flex:1;background:#F4F6F2;border:1px solid #E2E8E0;border-radius:13px;padding:12px 14px;font-size:15px;font-weight:700">위도 36.123</div>
+                <div style="flex:1;background:#F4F6F2;border:1px solid #E2E8E0;border-radius:13px;padding:12px 14px;font-size:15px;font-weight:700">경도 127.456</div>
+              </div>
+            </div>
+            <button style="border:none;background:#0A7D2C;color:#fff;border-radius:20px;padding:20px;font-size:22px;font-weight:800;box-shadow:0 10px 22px rgba(10,125,44,.28);cursor:pointer">저장하기</button>
+          </div>
+          <div style="flex:none;display:flex;border-top:1px solid #E2E8E0;background:#fff;padding:10px 4px 28px">
+            <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:4px"><span style="font-size:21px;opacity:.5">📝</span><span style="font-size:12px;font-weight:600;color:#9aa89f">공고 등록</span></div>
+            <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:4px"><span style="font-size:21px;opacity:.5">👥</span><span style="font-size:12px;font-weight:600;color:#9aa89f">추천·확정</span></div>
+            <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:4px"><span style="font-size:21px;opacity:.5">✅</span><span style="font-size:12px;font-weight:600;color:#9aa89f">근무 확인</span></div>
+            <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:4px"><span style="font-size:21px;opacity:.5">💳</span><span style="font-size:12px;font-weight:600;color:#9aa89f">지급</span></div>
+            <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:4px"><span style="font-size:21px">🏢</span><span style="font-size:12px;font-weight:800;color:#0A7D2C">사업장</span></div>
+          </div>
+        </div>
+      </x-import>
+    </div>
+
+  </div>
+
+  <!-- ===== 공고 등록 — 상태 ===== -->
+  <div style="display:flex;align-items:center;gap:12px;margin:48px 0 20px">
+    <span style="width:14px;height:14px;border-radius:50%;background:#0A7D2C"></span>
+    <span style="font-size:21px;font-weight:800;color:#19231D">공고 등록 — 상태</span>
+    <span style="font-size:15px;color:#7a837c;font-weight:600">등록 완료 → 공고 종료</span>
+  </div>
+  <div style="display:flex;gap:44px;align-items:flex-start">
+
+    <div style="flex:none;display:flex;flex-direction:column;gap:13px">
+      <span style="font-size:14px;font-weight:700;color:#5b645d;padding-left:6px">등록 완료</span>
+      <x-import component-from-global-scope="IOSDevice" from="./ios-frame.jsx" hint-size="402px,874px">
+        <div data-screen-label="공고 등록 완료" style="height:100%;background:#F4F6F2;display:flex;flex-direction:column;color:#15201A;overflow:hidden">
+          <div style="flex:1;padding:66px 20px 16px;overflow:auto;display:flex;flex-direction:column;gap:16px">
+            <div style="text-align:center">
+              <div style="width:96px;height:96px;border-radius:50%;background:#E6F4EA;display:flex;align-items:center;justify-content:center;font-size:52px;margin:0 auto 14px">✅</div>
+              <div style="font-size:25px;font-weight:800">공고가 등록되었어요!</div>
+              <div style="font-size:15px;font-weight:700;color:#0A7D2C;margin-top:8px">등록 소요 시간 38초 (1분 이내 ✓)</div>
+            </div>
+            <div style="background:#fff;border:1px solid #E2E8E0;border-radius:22px;padding:18px 20px;box-shadow:0 2px 8px rgba(0,0,0,.04)">
+              <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px"><span style="font-size:17px;font-weight:800">사과 수확</span><span style="background:#E6F4EA;color:#0A7D2C;font-size:14px;font-weight:800;padding:5px 13px;border-radius:999px">🟢 모집 중</span></div>
+              <div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #EEF2EE;font-size:16px"><span style="color:#6E7872;font-weight:600">날짜</span><span style="font-weight:800">6월 17일 오전</span></div>
+              <div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #EEF2EE;font-size:16px"><span style="color:#6E7872;font-weight:600">인원 · 일당</span><span style="font-weight:800">3명 · 90,000원</span></div>
+              <div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #EEF2EE;font-size:16px"><span style="color:#6E7872;font-weight:600">픽업</span><span style="font-weight:800">마을회관 제공</span></div>
+              <div style="display:flex;justify-content:space-between;padding:8px 0;font-size:16px"><span style="color:#6E7872;font-weight:600">공고 ID</span><span style="font-weight:700;color:#8a938c">3f0c…</span></div>
+            </div>
+            <button style="border:1px solid #DDE4DC;background:#fff;border-radius:18px;padding:17px;font-size:19px;font-weight:800;color:#C0392B;cursor:pointer">공고 종료하기</button>
+            <button style="border:none;background:#0A7D2C;color:#fff;border-radius:20px;padding:19px;font-size:21px;font-weight:800;box-shadow:0 8px 18px rgba(10,125,44,.26);cursor:pointer">새 공고 등록</button>
+          </div>
+          <div style="flex:none;display:flex;border-top:1px solid #E2E8E0;background:#fff;padding:10px 4px 28px">
+            <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:4px"><span style="font-size:21px">📝</span><span style="font-size:12px;font-weight:800;color:#0A7D2C">공고 등록</span></div>
+            <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:4px"><span style="font-size:21px;opacity:.5">👥</span><span style="font-size:12px;font-weight:600;color:#9aa89f">추천·확정</span></div>
+            <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:4px"><span style="font-size:21px;opacity:.5">✅</span><span style="font-size:12px;font-weight:600;color:#9aa89f">근무 확인</span></div>
+            <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:4px"><span style="font-size:21px;opacity:.5">💳</span><span style="font-size:12px;font-weight:600;color:#9aa89f">지급</span></div>
+            <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:4px"><span style="font-size:21px;opacity:.5">🏢</span><span style="font-size:12px;font-weight:600;color:#9aa89f">사업장</span></div>
+          </div>
+        </div>
+      </x-import>
+    </div>
+
+    <div style="flex:none;display:flex;flex-direction:column;gap:13px">
+      <span style="font-size:14px;font-weight:700;color:#5b645d;padding-left:6px">공고 종료됨</span>
+      <x-import component-from-global-scope="IOSDevice" from="./ios-frame.jsx" hint-size="402px,874px">
+        <div data-screen-label="공고 종료됨" style="height:100%;background:#F4F6F2;display:flex;flex-direction:column;color:#15201A;overflow:hidden">
+          <div style="flex:1;padding:66px 20px 16px;display:flex;flex-direction:column;justify-content:center;gap:18px">
+            <div style="text-align:center">
+              <div style="width:96px;height:96px;border-radius:50%;background:#F1F4F0;display:flex;align-items:center;justify-content:center;font-size:48px;margin:0 auto 14px">🔴</div>
+              <div style="font-size:24px;font-weight:800">공고를 종료했습니다</div>
+              <div style="font-size:16px;color:#6E7872;font-weight:600;margin-top:8px;line-height:1.5">더 이상 신청을 받지 않아요.<br>확정된 인원은 그대로 유지됩니다.</div>
+            </div>
+            <div style="background:#fff;border:1px solid #E2E8E0;border-radius:22px;padding:16px 20px;box-shadow:0 2px 8px rgba(0,0,0,.04);display:flex;align-items:center;justify-content:space-between">
+              <span style="font-size:17px;font-weight:800">사과 수확 · 6월 17일</span>
+              <span style="background:#F1F4F0;color:#6E7872;font-size:14px;font-weight:800;padding:5px 13px;border-radius:999px">종료됨</span>
+            </div>
+            <button style="border:none;background:#0A7D2C;color:#fff;border-radius:20px;padding:19px;font-size:21px;font-weight:800;box-shadow:0 8px 18px rgba(10,125,44,.26);cursor:pointer">새 공고 등록</button>
+          </div>
+          <div style="flex:none;display:flex;border-top:1px solid #E2E8E0;background:#fff;padding:10px 4px 28px">
+            <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:4px"><span style="font-size:21px">📝</span><span style="font-size:12px;font-weight:800;color:#0A7D2C">공고 등록</span></div>
+            <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:4px"><span style="font-size:21px;opacity:.5">👥</span><span style="font-size:12px;font-weight:600;color:#9aa89f">추천·확정</span></div>
+            <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:4px"><span style="font-size:21px;opacity:.5">✅</span><span style="font-size:12px;font-weight:600;color:#9aa89f">근무 확인</span></div>
+            <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:4px"><span style="font-size:21px;opacity:.5">💳</span><span style="font-size:12px;font-weight:600;color:#9aa89f">지급</span></div>
+            <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:4px"><span style="font-size:21px;opacity:.5">🏢</span><span style="font-size:12px;font-weight:600;color:#9aa89f">사업장</span></div>
+          </div>
+        </div>
+      </x-import>
+    </div>
+
+  </div>
+
+  <!-- ===== 추천·확정 · 근무 확인 · 지급 — 상태 ===== -->
+  <div style="display:flex;align-items:center;gap:12px;margin:48px 0 20px">
+    <span style="width:14px;height:14px;border-radius:50%;background:#0A7D2C"></span>
+    <span style="font-size:21px;font-weight:800;color:#19231D">추천·확정 · 근무 확인 · 지급 — 상태</span>
+    <span style="font-size:15px;color:#7a837c;font-weight:600">정원 충족 · 후보 없음 · 근무 확인 완료 · 지급 안내</span>
+  </div>
+  <div style="display:flex;gap:44px;align-items:flex-start">
+
+    <div style="flex:none;display:flex;flex-direction:column;gap:13px">
+      <span style="font-size:14px;font-weight:700;color:#5b645d;padding-left:6px">정원 충족 🎉</span>
+      <x-import component-from-global-scope="IOSDevice" from="./ios-frame.jsx" hint-size="402px,874px">
+        <div data-screen-label="정원 충족" style="height:100%;background:#F4F6F2;display:flex;flex-direction:column;color:#15201A;overflow:hidden">
+          <div style="padding:62px 22px 8px"><span style="font-size:25px;font-weight:800;letter-spacing:-0.6px">추천·확정 인원</span></div>
+          <div style="flex:1;padding:10px 20px 16px;overflow:auto;display:flex;flex-direction:column;gap:14px">
+            <div style="background:#E6F4EA;border-radius:18px;padding:16px 18px;display:flex;align-items:center;gap:12px"><span style="font-size:30px">🎉</span><span style="font-size:18px;font-weight:800;color:#0A7D2C">3명 인원이 모두 확정되었습니다!</span></div>
+            <div style="background:#fff;border:1px solid #E2E8E0;border-radius:22px;padding:18px 20px;box-shadow:0 3px 10px rgba(0,0,0,.05)">
+              <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px"><span style="font-size:18px;font-weight:800">공고 현황</span><span style="background:#EDE3F7;color:#6A3FB0;font-size:14px;font-weight:800;padding:5px 13px;border-radius:999px">🟣 정원 충족</span></div>
+              <div style="display:flex;align-items:baseline;justify-content:space-between;margin-bottom:8px"><span style="font-size:16px;font-weight:700;color:#6E7872">확정 인원</span><span style="font-size:26px;font-weight:800"><span style="color:#0A7D2C">3</span> / 3명</span></div>
+              <div style="height:14px;border-radius:999px;background:#EEF2EE;overflow:hidden"><div style="width:100%;height:100%;background:#0A7D2C;border-radius:999px"></div></div>
+              <div style="font-size:14px;color:#8a938c;font-weight:600;margin-top:8px">신청 5명 · 확정 3명 · 정원 충족 ✓</div>
+            </div>
+            <div style="background:#fff;border:1px solid #E2E8E0;border-radius:22px;padding:6px 18px;box-shadow:0 2px 8px rgba(0,0,0,.04)">
+              <div style="display:flex;align-items:center;gap:12px;padding:13px 0;border-bottom:1px solid #EEF2EE"><span style="width:38px;height:38px;border-radius:50%;background:#0A7D2C;color:#fff;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:800">1</span><div style="flex:1"><div style="font-size:17px;font-weight:800">김○○</div><div style="font-size:13px;color:#6E7872;font-weight:600">거리 1.2km · 점수 0.87</div></div><span style="background:#E6F4EA;color:#0A7D2C;font-size:13px;font-weight:800;padding:5px 12px;border-radius:999px">확정</span></div>
+              <div style="display:flex;align-items:center;gap:12px;padding:13px 0;border-bottom:1px solid #EEF2EE"><span style="width:38px;height:38px;border-radius:50%;background:#0A7D2C;color:#fff;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:800">2</span><div style="flex:1"><div style="font-size:17px;font-weight:800">박○○</div><div style="font-size:13px;color:#6E7872;font-weight:600">거리 2.0km · 점수 0.81</div></div><span style="background:#E6F4EA;color:#0A7D2C;font-size:13px;font-weight:800;padding:5px 12px;border-radius:999px">확정</span></div>
+              <div style="display:flex;align-items:center;gap:12px;padding:13px 0"><span style="width:38px;height:38px;border-radius:50%;background:#0A7D2C;color:#fff;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:800">3</span><div style="flex:1"><div style="font-size:17px;font-weight:800">이○○</div><div style="font-size:13px;color:#6E7872;font-weight:600">거리 3.4km · 점수 0.74</div></div><span style="background:#E6F4EA;color:#0A7D2C;font-size:13px;font-weight:800;padding:5px 12px;border-radius:999px">확정</span></div>
+            </div>
+          </div>
+          <div style="flex:none;display:flex;border-top:1px solid #E2E8E0;background:#fff;padding:10px 4px 28px">
+            <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:4px"><span style="font-size:21px;opacity:.5">📝</span><span style="font-size:12px;font-weight:600;color:#9aa89f">공고 등록</span></div>
+            <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:4px"><span style="font-size:21px">👥</span><span style="font-size:12px;font-weight:800;color:#0A7D2C">추천·확정</span></div>
+            <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:4px"><span style="font-size:21px;opacity:.5">✅</span><span style="font-size:12px;font-weight:600;color:#9aa89f">근무 확인</span></div>
+            <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:4px"><span style="font-size:21px;opacity:.5">💳</span><span style="font-size:12px;font-weight:600;color:#9aa89f">지급</span></div>
+            <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:4px"><span style="font-size:21px;opacity:.5">🏢</span><span style="font-size:12px;font-weight:600;color:#9aa89f">사업장</span></div>
+          </div>
+        </div>
+      </x-import>
+    </div>
+
+    <div style="flex:none;display:flex;flex-direction:column;gap:13px">
+      <span style="font-size:14px;font-weight:700;color:#5b645d;padding-left:6px">추천 후보 없음</span>
+      <x-import component-from-global-scope="IOSDevice" from="./ios-frame.jsx" hint-size="402px,874px">
+        <div data-screen-label="후보 없음" style="height:100%;background:#F4F6F2;display:flex;flex-direction:column;color:#15201A;overflow:hidden">
+          <div style="padding:62px 22px 8px"><span style="font-size:25px;font-weight:800;letter-spacing:-0.6px">추천·확정 인원</span></div>
+          <div style="flex:1;padding:10px 20px 16px;display:flex;flex-direction:column;gap:14px">
+            <div style="background:#fff;border:1px solid #E2E8E0;border-radius:22px;padding:18px 20px;box-shadow:0 3px 10px rgba(0,0,0,.05)">
+              <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px"><span style="font-size:18px;font-weight:800">공고 현황</span><span style="background:#E6F4EA;color:#0A7D2C;font-size:14px;font-weight:800;padding:5px 13px;border-radius:999px">🟢 모집 중</span></div>
+              <div style="display:flex;align-items:baseline;justify-content:space-between;margin-bottom:8px"><span style="font-size:16px;font-weight:700;color:#6E7872">확정 인원</span><span style="font-size:26px;font-weight:800"><span style="color:#0A7D2C">0</span> / 3명</span></div>
+              <div style="height:14px;border-radius:999px;background:#EEF2EE;overflow:hidden"><div style="width:4%;height:100%;background:#0A7D2C;border-radius:999px"></div></div>
+            </div>
+            <div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:20px">
+              <div style="font-size:64px">⏳</div>
+              <div style="font-size:20px;font-weight:800;line-height:1.4">아직 추천된<br>후보가 없습니다</div>
+              <div style="font-size:15px;color:#6E7872;font-weight:600;line-height:1.5">잠시 후 자동으로 후보가<br>표시됩니다</div>
+            </div>
+            <div style="display:flex;align-items:center;justify-content:space-between;background:#fff;border:1px solid #E2E8E0;border-radius:16px;padding:12px 18px"><span style="font-size:16px;font-weight:700">🔄 자동 갱신</span><span style="background:#0A7D2C;color:#fff;font-size:14px;font-weight:800;padding:5px 14px;border-radius:999px">켜짐</span></div>
+          </div>
+          <div style="flex:none;display:flex;border-top:1px solid #E2E8E0;background:#fff;padding:10px 4px 28px">
+            <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:4px"><span style="font-size:21px;opacity:.5">📝</span><span style="font-size:12px;font-weight:600;color:#9aa89f">공고 등록</span></div>
+            <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:4px"><span style="font-size:21px">👥</span><span style="font-size:12px;font-weight:800;color:#0A7D2C">추천·확정</span></div>
+            <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:4px"><span style="font-size:21px;opacity:.5">✅</span><span style="font-size:12px;font-weight:600;color:#9aa89f">근무 확인</span></div>
+            <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:4px"><span style="font-size:21px;opacity:.5">💳</span><span style="font-size:12px;font-weight:600;color:#9aa89f">지급</span></div>
+            <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:4px"><span style="font-size:21px;opacity:.5">🏢</span><span style="font-size:12px;font-weight:600;color:#9aa89f">사업장</span></div>
+          </div>
+        </div>
+      </x-import>
+    </div>
+
+    <div style="flex:none;display:flex;flex-direction:column;gap:13px">
+      <span style="font-size:14px;font-weight:700;color:#5b645d;padding-left:6px">근무 확인 완료</span>
+      <x-import component-from-global-scope="IOSDevice" from="./ios-frame.jsx" hint-size="402px,874px">
+        <div data-screen-label="근무 확인 완료" style="height:100%;background:#F4F6F2;display:flex;flex-direction:column;color:#15201A;overflow:hidden">
+          <div style="padding:62px 22px 8px"><span style="font-size:25px;font-weight:800;letter-spacing:-0.6px">근무 완료 확인</span></div>
+          <div style="flex:1;padding:12px 20px 16px;display:flex;flex-direction:column;justify-content:center;gap:18px">
+            <div style="text-align:center">
+              <div style="width:104px;height:104px;border-radius:50%;background:#E6F4EA;display:flex;align-items:center;justify-content:center;font-size:56px;margin:0 auto 14px">✅</div>
+              <div style="font-size:23px;font-weight:800">근무 완료가 확인됐어요</div>
+            </div>
+            <div style="background:#fff;border:1px solid #E2E8E0;border-radius:22px;padding:18px 20px;box-shadow:0 3px 10px rgba(0,0,0,.05)">
+              <div style="display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid #EEF2EE;font-size:16px"><span style="color:#6E7872;font-weight:600">검증 점수</span><span style="font-weight:800">82점</span></div>
+              <div style="display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid #EEF2EE;font-size:16px"><span style="color:#6E7872;font-weight:600">상태</span><span style="font-weight:800;color:#0A7D2C">확인됨</span></div>
+              <div style="display:flex;justify-content:space-between;padding:9px 0;font-size:16px"><span style="color:#6E7872;font-weight:600">지급</span><span style="font-weight:800">지급 예정</span></div>
+            </div>
+            <button style="border:none;background:#0A7D2C;color:#fff;border-radius:20px;padding:19px;font-size:21px;font-weight:800;box-shadow:0 8px 18px rgba(10,125,44,.26);cursor:pointer">💳 지급 요약 보기</button>
+          </div>
+          <div style="flex:none;display:flex;border-top:1px solid #E2E8E0;background:#fff;padding:10px 4px 28px">
+            <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:4px"><span style="font-size:21px;opacity:.5">📝</span><span style="font-size:12px;font-weight:600;color:#9aa89f">공고 등록</span></div>
+            <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:4px"><span style="font-size:21px;opacity:.5">👥</span><span style="font-size:12px;font-weight:600;color:#9aa89f">추천·확정</span></div>
+            <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:4px"><span style="font-size:21px">✅</span><span style="font-size:12px;font-weight:800;color:#0A7D2C">근무 확인</span></div>
+            <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:4px"><span style="font-size:21px;opacity:.5">💳</span><span style="font-size:12px;font-weight:600;color:#9aa89f">지급</span></div>
+            <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:4px"><span style="font-size:21px;opacity:.5">🏢</span><span style="font-size:12px;font-weight:600;color:#9aa89f">사업장</span></div>
+          </div>
+        </div>
+      </x-import>
+    </div>
+
+    <div style="flex:none;display:flex;flex-direction:column;gap:13px">
+      <span style="font-size:14px;font-weight:700;color:#5b645d;padding-left:6px">지급 — 근무 완료 전</span>
+      <x-import component-from-global-scope="IOSDevice" from="./ios-frame.jsx" hint-size="402px,874px">
+        <div data-screen-label="지급 안내" style="height:100%;background:#F4F6F2;display:flex;flex-direction:column;color:#15201A;overflow:hidden">
+          <div style="padding:62px 22px 8px"><span style="font-size:25px;font-weight:800;letter-spacing:-0.6px">지급 예정 · 내 부담</span></div>
+          <div style="flex:1;padding:14px 20px 16px;display:flex;flex-direction:column;gap:14px">
+            <div style="background:#fff;border:1px solid #E2E8E0;border-radius:14px;padding:14px 16px;font-size:16px;font-weight:700;color:#9aa89f">신청 ID · 4821…</div>
+            <div style="display:flex;align-items:flex-start;gap:12px;background:#FBF1DC;border-radius:16px;padding:16px 18px"><span style="font-size:26px">⚠️</span><span style="font-size:16px;font-weight:700;color:#9A6B00;line-height:1.5">아직 근무 완료가 확인되지 않았어요. 근무 확인 후 다시 시도해 주세요.</span></div>
+            <button style="border:none;background:#0A7D2C;color:#fff;border-radius:18px;padding:18px;font-size:20px;font-weight:800;box-shadow:0 8px 18px rgba(10,125,44,.26);cursor:pointer">✅ 근무 확인하러 가기</button>
+          </div>
+          <div style="flex:none;display:flex;border-top:1px solid #E2E8E0;background:#fff;padding:10px 4px 28px">
+            <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:4px"><span style="font-size:21px;opacity:.5">📝</span><span style="font-size:12px;font-weight:600;color:#9aa89f">공고 등록</span></div>
+            <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:4px"><span style="font-size:21px;opacity:.5">👥</span><span style="font-size:12px;font-weight:600;color:#9aa89f">추천·확정</span></div>
+            <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:4px"><span style="font-size:21px;opacity:.5">✅</span><span style="font-size:12px;font-weight:600;color:#9aa89f">근무 확인</span></div>
+            <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:4px"><span style="font-size:21px">💳</span><span style="font-size:12px;font-weight:800;color:#0A7D2C">지급</span></div>
+            <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:4px"><span style="font-size:21px;opacity:.5">🏢</span><span style="font-size:12px;font-weight:600;color:#9aa89f">사업장</span></div>
+          </div>
+        </div>
+      </x-import>
+    </div>
+
+  </div>
+
+  <!-- ===== 오늘 할 일 · 목록 진입 ===== -->
+  <div style="display:flex;align-items:center;gap:12px;margin:48px 0 20px">
+    <span style="width:14px;height:14px;border-radius:50%;background:#0A7D2C"></span>
+    <span style="font-size:21px;font-weight:800;color:#19231D">오늘 할 일 · 목록 진입</span>
+    <span style="font-size:15px;color:#7a837c;font-weight:600">홈 요약 · 번호 입력 없이 공고/근무자 목록에서 탭 진입</span>
+  </div>
+  <div style="display:flex;gap:44px;align-items:flex-start">
+
+    <div style="flex:none;display:flex;flex-direction:column;gap:13px">
+      <span style="font-size:14px;font-weight:700;color:#5b645d;padding-left:6px">오늘 할 일 (홈)</span>
+      <x-import component-from-global-scope="IOSDevice" from="./ios-frame.jsx" hint-size="402px,874px">
+        <div data-screen-label="오늘 할 일" style="height:100%;background:#F4F6F2;display:flex;flex-direction:column;color:#15201A;overflow:hidden">
+          <div style="padding:62px 22px 8px"><div style="font-size:18px;font-weight:800;color:#0A7D2C">틈새알바 구인자</div><div style="font-size:25px;font-weight:800;letter-spacing:-0.6px;margin-top:6px">오늘 할 일</div></div>
+          <div style="flex:1;padding:10px 20px 16px;overflow:auto;display:flex;flex-direction:column;gap:13px">
+            <button style="border:none;background:#fff;border:1px solid #E2E8E0;border-radius:22px;padding:18px 20px;display:flex;align-items:center;gap:15px;box-shadow:0 2px 8px rgba(0,0,0,.04);cursor:pointer">
+              <span style="width:52px;height:52px;border-radius:15px;background:#E6F4EA;display:flex;align-items:center;justify-content:center;font-size:26px;flex:none">👥</span>
+              <span style="flex:1;text-align:left"><span style="display:block;font-size:19px;font-weight:800">확정 대기</span><span style="display:block;font-size:14px;color:#6E7872;font-weight:600">추천 후보 확인이 필요해요</span></span>
+              <span style="background:#0A7D2C;color:#fff;font-size:15px;font-weight:800;padding:5px 13px;border-radius:999px">2명</span>
+            </button>
+            <button style="border:none;background:#fff;border:1px solid #E2E8E0;border-radius:22px;padding:18px 20px;display:flex;align-items:center;gap:15px;box-shadow:0 2px 8px rgba(0,0,0,.04);cursor:pointer">
+              <span style="width:52px;height:52px;border-radius:15px;background:#E6F4EA;display:flex;align-items:center;justify-content:center;font-size:26px;flex:none">✅</span>
+              <span style="flex:1;text-align:left"><span style="display:block;font-size:19px;font-weight:800">근무 확인 대기</span><span style="display:block;font-size:14px;color:#6E7872;font-weight:600">출근 신호를 확인하세요</span></span>
+              <span style="background:#0A7D2C;color:#fff;font-size:15px;font-weight:800;padding:5px 13px;border-radius:999px">1건</span>
+            </button>
+            <button style="border:none;background:#fff;border:1px solid #E2E8E0;border-radius:22px;padding:18px 20px;display:flex;align-items:center;gap:15px;box-shadow:0 2px 8px rgba(0,0,0,.04);cursor:pointer">
+              <span style="width:52px;height:52px;border-radius:15px;background:#E6F4EA;display:flex;align-items:center;justify-content:center;font-size:26px;flex:none">💳</span>
+              <span style="flex:1;text-align:left"><span style="display:block;font-size:19px;font-weight:800">지급 대기</span><span style="display:block;font-size:14px;color:#6E7872;font-weight:600">부담액을 확인하세요</span></span>
+              <span style="background:#9A6B00;color:#fff;font-size:15px;font-weight:800;padding:5px 13px;border-radius:999px">3건</span>
+            </button>
+            <button style="border:none;background:#0A7D2C;color:#fff;border-radius:22px;padding:20px;display:flex;align-items:center;justify-content:center;gap:12px;box-shadow:0 10px 22px rgba(10,125,44,.28);margin-top:4px;cursor:pointer"><span style="font-size:26px">📝</span><span style="font-size:21px;font-weight:800">새 공고 등록</span></button>
+          </div>
+        </div>
+      </x-import>
+    </div>
+
+    <div style="flex:none;display:flex;flex-direction:column;gap:13px">
+      <span style="font-size:14px;font-weight:700;color:#5b645d;padding-left:6px">내 공고 목록 (탭 진입)</span>
+      <x-import component-from-global-scope="IOSDevice" from="./ios-frame.jsx" hint-size="402px,874px">
+        <div data-screen-label="내 공고 목록" style="height:100%;background:#F4F6F2;display:flex;flex-direction:column;color:#15201A;overflow:hidden">
+          <div style="padding:62px 22px 8px"><div style="font-size:25px;font-weight:800;letter-spacing:-0.6px">내 공고</div><div style="font-size:15px;color:#6E7872;font-weight:600;margin-top:4px">공고를 눌러 추천·확정으로 이동</div></div>
+          <div style="flex:1;padding:12px 20px 16px;overflow:auto;display:flex;flex-direction:column;gap:12px">
+            <button style="border:none;background:#fff;border:1px solid #E2E8E0;border-radius:20px;padding:18px 20px;box-shadow:0 2px 8px rgba(0,0,0,.04);text-align:left;cursor:pointer">
+              <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px"><span style="font-size:19px;font-weight:800">사과 수확</span><span style="background:#E6F4EA;color:#0A7D2C;font-size:13px;font-weight:800;padding:5px 12px;border-radius:999px">🟢 모집 중</span></div>
+              <div style="display:flex;align-items:center;justify-content:space-between"><span style="font-size:15px;color:#6E7872;font-weight:700">6월 17일 오전</span><span style="font-size:16px;font-weight:800">확정 2 / 3명</span></div>
+            </button>
+            <button style="border:none;background:#fff;border:1px solid #E2E8E0;border-radius:20px;padding:18px 20px;box-shadow:0 2px 8px rgba(0,0,0,.04);text-align:left;cursor:pointer">
+              <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px"><span style="font-size:19px;font-weight:800">선별 작업</span><span style="background:#E1ECF7;color:#2A6FB0;font-size:13px;font-weight:800;padding:5px 12px;border-radius:999px">🔵 매칭 중</span></div>
+              <div style="display:flex;align-items:center;justify-content:space-between"><span style="font-size:15px;color:#6E7872;font-weight:700">6월 19일 오전</span><span style="font-size:16px;font-weight:800">확정 1 / 4명</span></div>
+            </button>
+            <button style="border:none;background:#fff;border:1px solid #E2E8E0;border-radius:20px;padding:18px 20px;box-shadow:0 2px 8px rgba(0,0,0,.04);text-align:left;cursor:pointer">
+              <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px"><span style="font-size:19px;font-weight:800">창고 청소</span><span style="background:#F1F4F0;color:#6E7872;font-size:13px;font-weight:800;padding:5px 12px;border-radius:999px">⚫ 완료</span></div>
+              <div style="display:flex;align-items:center;justify-content:space-between"><span style="font-size:15px;color:#6E7872;font-weight:700">6월 14일 오후</span><span style="font-size:16px;font-weight:800">확정 3 / 3명</span></div>
+            </button>
+          </div>
+          <div style="flex:none;display:flex;border-top:1px solid #E2E8E0;background:#fff;padding:10px 4px 28px">
+            <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:4px"><span style="font-size:21px">📝</span><span style="font-size:12px;font-weight:800;color:#0A7D2C">공고 등록</span></div>
+            <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:4px"><span style="font-size:21px;opacity:.5">👥</span><span style="font-size:12px;font-weight:600;color:#9aa89f">추천·확정</span></div>
+            <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:4px"><span style="font-size:21px;opacity:.5">✅</span><span style="font-size:12px;font-weight:600;color:#9aa89f">근무 확인</span></div>
+            <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:4px"><span style="font-size:21px;opacity:.5">💳</span><span style="font-size:12px;font-weight:600;color:#9aa89f">지급</span></div>
+            <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:4px"><span style="font-size:21px;opacity:.5">🏢</span><span style="font-size:12px;font-weight:600;color:#9aa89f">사업장</span></div>
+          </div>
+        </div>
+      </x-import>
+    </div>
+
+    <div style="flex:none;display:flex;flex-direction:column;gap:13px">
+      <span style="font-size:14px;font-weight:700;color:#5b645d;padding-left:6px">오늘 근무자 목록 (탭 진입)</span>
+      <x-import component-from-global-scope="IOSDevice" from="./ios-frame.jsx" hint-size="402px,874px">
+        <div data-screen-label="오늘 근무자" style="height:100%;background:#F4F6F2;display:flex;flex-direction:column;color:#15201A;overflow:hidden">
+          <div style="padding:62px 22px 8px"><div style="font-size:25px;font-weight:800;letter-spacing:-0.6px">오늘 근무자</div><div style="font-size:15px;color:#6E7872;font-weight:600;margin-top:4px">사과 수확 · 6월 17일 · 탑승 2 · 도착 1</div></div>
+          <div style="flex:1;padding:12px 20px 16px;overflow:auto;display:flex;flex-direction:column;gap:12px">
+            <button style="border:none;background:#fff;border:1px solid #E2E8E0;border-radius:20px;padding:16px 18px;box-shadow:0 2px 8px rgba(0,0,0,.04);display:flex;align-items:center;gap:13px;cursor:pointer">
+              <span style="width:46px;height:46px;border-radius:50%;background:#E6F4EA;color:#0A7D2C;display:flex;align-items:center;justify-content:center;font-size:17px;font-weight:800;flex:none">김</span>
+              <span style="flex:1;text-align:left"><span style="display:block;font-size:18px;font-weight:800">김○○</span><span style="display:block;font-size:14px;color:#0A7D2C;font-weight:700">✅ 작업지 도착</span></span>
+              <span style="background:#0A7D2C;color:#fff;font-size:14px;font-weight:800;padding:8px 14px;border-radius:999px">근무 확인</span>
+            </button>
+            <button style="border:none;background:#fff;border:1px solid #E2E8E0;border-radius:20px;padding:16px 18px;box-shadow:0 2px 8px rgba(0,0,0,.04);display:flex;align-items:center;gap:13px;cursor:pointer">
+              <span style="width:46px;height:46px;border-radius:50%;background:#E6F4EA;color:#0A7D2C;display:flex;align-items:center;justify-content:center;font-size:17px;font-weight:800;flex:none">박</span>
+              <span style="flex:1;text-align:left"><span style="display:block;font-size:18px;font-weight:800">박○○</span><span style="display:block;font-size:14px;color:#2A6FB0;font-weight:700">🚐 탑승함 (이동 중)</span></span>
+              <span style="font-size:22px;color:#9aa89f">›</span>
+            </button>
+            <button style="border:none;background:#fff;border:1px solid #E2E8E0;border-radius:20px;padding:16px 18px;box-shadow:0 2px 8px rgba(0,0,0,.04);display:flex;align-items:center;gap:13px;cursor:pointer">
+              <span style="width:46px;height:46px;border-radius:50%;background:#F1F4F0;color:#6E7872;display:flex;align-items:center;justify-content:center;font-size:17px;font-weight:800;flex:none">이</span>
+              <span style="flex:1;text-align:left"><span style="display:block;font-size:18px;font-weight:800">이○○</span><span style="display:block;font-size:14px;color:#9A6B00;font-weight:700">⏳ 탑승 대기</span></span>
+              <span style="font-size:22px;color:#9aa89f">›</span>
+            </button>
+          </div>
+          <div style="flex:none;display:flex;border-top:1px solid #E2E8E0;background:#fff;padding:10px 4px 28px">
+            <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:4px"><span style="font-size:21px;opacity:.5">📝</span><span style="font-size:12px;font-weight:600;color:#9aa89f">공고 등록</span></div>
+            <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:4px"><span style="font-size:21px;opacity:.5">👥</span><span style="font-size:12px;font-weight:600;color:#9aa89f">추천·확정</span></div>
+            <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:4px"><span style="font-size:21px">✅</span><span style="font-size:12px;font-weight:800;color:#0A7D2C">근무 확인</span></div>
+            <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:4px"><span style="font-size:21px;opacity:.5">💳</span><span style="font-size:12px;font-weight:600;color:#9aa89f">지급</span></div>
+            <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:4px"><span style="font-size:21px;opacity:.5">🏢</span><span style="font-size:12px;font-weight:600;color:#9aa89f">사업장</span></div>
+          </div>
+        </div>
+      </x-import>
+    </div>
+
+  </div>
+
+  <!-- ===== 추가 상태 · 시스템 ===== -->
+  <div style="display:flex;align-items:center;gap:12px;margin:48px 0 20px">
+    <span style="width:14px;height:14px;border-radius:50%;background:#0A7D2C"></span>
+    <span style="font-size:21px;font-weight:800;color:#19231D">추가 상태 · 시스템</span>
+    <span style="font-size:15px;color:#7a837c;font-weight:600">확정 확인 모달 · 검증 대기 · 미출근 · 시작/오류/알림</span>
+  </div>
+  <div style="display:flex;gap:44px;align-items:flex-start">
+
+    <div style="flex:none;display:flex;flex-direction:column;gap:13px">
+      <span style="font-size:14px;font-weight:700;color:#5b645d;padding-left:6px">후보 확정 확인 (모달)</span>
+      <x-import component-from-global-scope="IOSDevice" from="./ios-frame.jsx" hint-size="402px,874px">
+        <div data-screen-label="확정 모달" style="height:100%;background:#F4F6F2;display:flex;flex-direction:column;color:#15201A;overflow:hidden;position:relative">
+          <div style="padding:62px 22px 8px"><span style="font-size:25px;font-weight:800;letter-spacing:-0.6px">추천·확정 인원</span></div>
+          <div style="flex:1;padding:10px 20px 16px;overflow:hidden;display:flex;flex-direction:column;gap:12px;filter:blur(1px);opacity:.5">
+            <div style="background:#fff;border:1px solid #E2E8E0;border-radius:22px;padding:18px 20px"><div style="display:flex;justify-content:space-between;margin-bottom:10px"><span style="font-size:16px;font-weight:700;color:#6E7872">확정 인원</span><span style="font-size:22px;font-weight:800">2 / 3명</span></div><div style="height:12px;border-radius:999px;background:#EEF2EE;overflow:hidden"><div style="width:66%;height:100%;background:#0A7D2C"></div></div></div>
+            <div style="background:#fff;border:1px solid #E2E8E0;border-radius:18px;padding:16px 18px;display:flex;align-items:center;gap:12px"><span style="width:38px;height:38px;border-radius:50%;background:#EEF2EE;display:flex;align-items:center;justify-content:center;font-weight:800">3</span><span style="font-size:17px;font-weight:800">이○○</span></div>
+          </div>
+          <div style="position:absolute;inset:0;background:rgba(20,30,25,.45);display:flex;align-items:flex-end"></div>
+          <div style="position:absolute;left:16px;right:16px;bottom:24px;background:#fff;border-radius:26px;padding:24px 22px;box-shadow:0 20px 50px rgba(0,0,0,.3)">
+            <div style="font-size:23px;font-weight:800;text-align:center">이 분을 확정할까요?</div>
+            <div style="background:#F4F6F2;border-radius:18px;padding:16px 18px;margin:16px 0;display:flex;align-items:center;gap:12px"><span style="width:46px;height:46px;border-radius:50%;background:#0A7D2C;color:#fff;display:flex;align-items:center;justify-content:center;font-size:17px;font-weight:800">이</span><div><div style="font-size:18px;font-weight:800">이○○</div><div style="font-size:14px;color:#6E7872;font-weight:600">거리 3.4km · 점수 0.74</div></div></div>
+            <div style="display:flex;align-items:flex-start;gap:10px;font-size:14px;color:#6E7872;font-weight:600;line-height:1.5;margin-bottom:18px"><span>📩</span>확정하면 시니어에게 안내 문자가 발송됩니다.</div>
+            <div style="display:flex;gap:12px">
+              <button style="flex:1;border:1px solid #DDE4DC;background:#fff;border-radius:16px;padding:16px;font-size:18px;font-weight:700;color:#4A5750;cursor:pointer">취소</button>
+              <button style="flex:1.4;border:none;background:#0A7D2C;color:#fff;border-radius:16px;padding:16px;font-size:18px;font-weight:800;cursor:pointer">확정하기</button>
+            </div>
+          </div>
+        </div>
+      </x-import>
+    </div>
+
+    <div style="flex:none;display:flex;flex-direction:column;gap:13px">
+      <span style="font-size:14px;font-weight:700;color:#5b645d;padding-left:6px">근무 확인 — 검증 대기</span>
+      <x-import component-from-global-scope="IOSDevice" from="./ios-frame.jsx" hint-size="402px,874px">
+        <div data-screen-label="검증 대기" style="height:100%;background:#F4F6F2;display:flex;flex-direction:column;color:#15201A;overflow:hidden">
+          <div style="padding:62px 22px 8px"><span style="font-size:25px;font-weight:800;letter-spacing:-0.6px">근무 완료 확인</span></div>
+          <div style="flex:1;padding:12px 20px 16px;display:flex;flex-direction:column;gap:14px">
+            <div style="background:#fff;border:1px solid #E2E8E0;border-radius:14px;padding:14px 16px;font-size:16px;font-weight:700;color:#9aa89f">신청 번호 · a1b2c3d4…</div>
+            <div style="background:#fff;border:1px solid #E2E8E0;border-radius:22px;padding:18px 20px;box-shadow:0 3px 10px rgba(0,0,0,.05)">
+              <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px"><span style="font-size:18px;font-weight:800;color:#9A6B00">⏳ 검증 대기 중</span><span style="font-size:15px;font-weight:800;color:#6E7872">점수 48</span></div>
+              <div style="font-size:14px;color:#6E7872;font-weight:600;margin-bottom:14px;line-height:1.5">신호를 더 모으는 중이에요. 잠시 후 자동으로 다시 확인합니다.</div>
+              <div style="display:flex;flex-direction:column;gap:13px">
+                <div style="display:flex;align-items:center;gap:12px"><span style="font-size:13px;font-weight:700;color:#6E7872;width:92px">QR / NFC</span><div style="flex:1;height:12px;border-radius:999px;background:#EEF2EE;overflow:hidden"><div style="width:35%;height:100%;background:#D99A1C"></div></div><span style="font-size:14px;font-weight:800;width:30px;text-align:right">35</span></div>
+                <div style="display:flex;align-items:center;gap:12px"><span style="font-size:13px;font-weight:700;color:#6E7872;width:92px">위치(지오펜스)</span><div style="flex:1;height:12px;border-radius:999px;background:#EEF2EE;overflow:hidden"><div style="width:55%;height:100%;background:#D99A1C"></div></div><span style="font-size:14px;font-weight:800;width:30px;text-align:right">55</span></div>
+                <div style="display:flex;align-items:center;gap:12px"><span style="font-size:13px;font-weight:700;color:#6E7872;width:92px">시간대</span><div style="flex:1;height:12px;border-radius:999px;background:#EEF2EE;overflow:hidden"><div style="width:80%;height:100%;background:#0A7D2C"></div></div><span style="font-size:14px;font-weight:800;width:30px;text-align:right">80</span></div>
+                <div style="display:flex;align-items:center;gap:12px"><span style="font-size:13px;font-weight:700;color:#6E7872;width:92px">구인자 확인</span><div style="flex:1;height:12px;border-radius:999px;background:#EEF2EE;overflow:hidden"><div style="width:0%;height:100%;background:#0A7D2C"></div></div><span style="font-size:14px;font-weight:800;width:30px;text-align:right">0</span></div>
+              </div>
+            </div>
+            <button style="border:1px solid #DDE4DC;background:#fff;border-radius:18px;padding:16px;font-size:18px;font-weight:700;color:#4A5750;cursor:pointer">신호 새로고침</button>
+          </div>
+          <div style="flex:none;display:flex;border-top:1px solid #E2E8E0;background:#fff;padding:10px 4px 28px">
+            <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:4px"><span style="font-size:21px;opacity:.5">📝</span><span style="font-size:12px;font-weight:600;color:#9aa89f">공고 등록</span></div>
+            <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:4px"><span style="font-size:21px;opacity:.5">👥</span><span style="font-size:12px;font-weight:600;color:#9aa89f">추천·확정</span></div>
+            <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:4px"><span style="font-size:21px">✅</span><span style="font-size:12px;font-weight:800;color:#0A7D2C">근무 확인</span></div>
+            <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:4px"><span style="font-size:21px;opacity:.5">💳</span><span style="font-size:12px;font-weight:600;color:#9aa89f">지급</span></div>
+            <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:4px"><span style="font-size:21px;opacity:.5">🏢</span><span style="font-size:12px;font-weight:600;color:#9aa89f">사업장</span></div>
+          </div>
+        </div>
+      </x-import>
+    </div>
+
+    <div style="flex:none;display:flex;flex-direction:column;gap:13px">
+      <span style="font-size:14px;font-weight:700;color:#5b645d;padding-left:6px">근무 확인 — 미출근</span>
+      <x-import component-from-global-scope="IOSDevice" from="./ios-frame.jsx" hint-size="402px,874px">
+        <div data-screen-label="미출근" style="height:100%;background:#F4F6F2;display:flex;flex-direction:column;color:#15201A;overflow:hidden">
+          <div style="padding:62px 22px 8px"><span style="font-size:25px;font-weight:800;letter-spacing:-0.6px">근무 완료 확인</span></div>
+          <div style="flex:1;padding:12px 20px 16px;display:flex;flex-direction:column;gap:14px">
+            <div style="background:#fff;border:1px solid #E2E8E0;border-radius:14px;padding:14px 16px;font-size:16px;font-weight:700;color:#9aa89f">신청 번호 · a1b2c3d4…</div>
+            <div style="background:#fff;border:1.5px solid #F0C9C2;border-radius:22px;padding:20px;text-align:center;box-shadow:0 3px 10px rgba(0,0,0,.05)"><div style="font-size:48px;margin-bottom:8px">⚠️</div><div style="font-size:20px;font-weight:800;color:#C0392B">미확인 / 미출근</div><div style="font-size:15px;color:#6E7872;font-weight:600;margin-top:8px;line-height:1.5">출근 기록이 없어요. 시니어가 출근하면 신호가 표시됩니다.</div></div>
+            <div style="display:flex;gap:12px">
+              <button style="flex:1;border:1px solid #DDE4DC;background:#fff;border-radius:18px;padding:16px;font-size:17px;font-weight:700;color:#4A5750;cursor:pointer">새로고침</button>
+              <button style="flex:1;border:1px solid #0A7D2C;background:#fff;border-radius:18px;padding:16px;font-size:17px;font-weight:800;color:#0A7D2C;cursor:pointer">📞 문의</button>
+            </div>
+          </div>
+          <div style="flex:none;display:flex;border-top:1px solid #E2E8E0;background:#fff;padding:10px 4px 28px">
+            <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:4px"><span style="font-size:21px;opacity:.5">📝</span><span style="font-size:12px;font-weight:600;color:#9aa89f">공고 등록</span></div>
+            <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:4px"><span style="font-size:21px;opacity:.5">👥</span><span style="font-size:12px;font-weight:600;color:#9aa89f">추천·확정</span></div>
+            <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:4px"><span style="font-size:21px">✅</span><span style="font-size:12px;font-weight:800;color:#0A7D2C">근무 확인</span></div>
+            <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:4px"><span style="font-size:21px;opacity:.5">💳</span><span style="font-size:12px;font-weight:600;color:#9aa89f">지급</span></div>
+            <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:4px"><span style="font-size:21px;opacity:.5">🏢</span><span style="font-size:12px;font-weight:600;color:#9aa89f">사업장</span></div>
+          </div>
+        </div>
+      </x-import>
+    </div>
+
+    <div style="flex:none;display:flex;flex-direction:column;gap:13px">
+      <span style="font-size:14px;font-weight:700;color:#5b645d;padding-left:6px">스플래시 / 시작</span>
+      <x-import component-from-global-scope="IOSDevice" from="./ios-frame.jsx" dark="{{ on }}" hint-size="402px,874px">
+        <div data-screen-label="구인자 스플래시" style="height:100%;background:linear-gradient(170deg,#0A7D2C,#064E1C);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:24px;color:#fff;text-align:center;padding:0 32px">
+          <div style="width:124px;height:124px;border-radius:34px;background:rgba(255,255,255,.16);display:flex;align-items:center;justify-content:center;font-size:62px">🧺</div>
+          <div><div style="font-size:38px;font-weight:800;letter-spacing:-1px">틈새알바 구인자</div><div style="font-size:20px;font-weight:600;opacity:.92;margin-top:12px;line-height:1.5">아이콘 몇 번으로<br>1분 만에 구인하세요</div></div>
+        </div>
+      </x-import>
+    </div>
+
+    <div style="flex:none;display:flex;flex-direction:column;gap:13px">
+      <span style="font-size:14px;font-weight:700;color:#5b645d;padding-left:6px">네트워크 끊김 · 오류</span>
+      <x-import component-from-global-scope="IOSDevice" from="./ios-frame.jsx" hint-size="402px,874px">
+        <div data-screen-label="구인자 네트워크 오류" style="height:100%;background:#F4F6F2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;color:#15201A;text-align:center;padding:0 36px">
+          <div style="width:120px;height:120px;border-radius:50%;background:#EEF2EE;display:flex;align-items:center;justify-content:center;font-size:60px">📡</div>
+          <div><div style="font-size:24px;font-weight:800;line-height:1.4">인터넷 연결을<br>확인해 주세요</div><div style="font-size:17px;color:#6E7872;font-weight:600;margin-top:12px;line-height:1.5">연결이 잠깐 끊겼어요.<br>다시 시도해 주세요.</div></div>
+          <button style="border:none;background:#0A7D2C;color:#fff;border-radius:20px;padding:20px 30px;font-size:21px;font-weight:800;box-shadow:0 10px 22px rgba(10,125,44,.28);cursor:pointer">다시 시도</button>
+        </div>
+      </x-import>
+    </div>
+
+    <div style="flex:none;display:flex;flex-direction:column;gap:13px">
+      <span style="font-size:14px;font-weight:700;color:#5b645d;padding-left:6px">알림 설정</span>
+      <x-import component-from-global-scope="IOSDevice" from="./ios-frame.jsx" hint-size="402px,874px">
+        <div data-screen-label="구인자 알림 설정" style="height:100%;background:#F4F6F2;display:flex;flex-direction:column;color:#15201A;overflow:hidden">
+          <div style="padding:62px 22px 8px"><div style="font-size:25px;font-weight:800;letter-spacing:-0.6px">알림 설정</div><div style="font-size:15px;color:#6E7872;font-weight:600;margin-top:4px">중요한 변화를 바로 알려드려요</div></div>
+          <div style="flex:1;padding:14px 20px 16px;display:flex;flex-direction:column;gap:12px">
+            <div style="background:#fff;border:1px solid #E2E8E0;border-radius:18px;padding:18px 20px;display:flex;align-items:center;justify-content:space-between"><span style="font-size:18px;font-weight:700">👥 추천·확정 알림</span><div style="width:58px;height:33px;border-radius:999px;background:#0A7D2C;position:relative"><span style="position:absolute;top:3px;right:3px;width:27px;height:27px;border-radius:50%;background:#fff"></span></div></div>
+            <div style="background:#fff;border:1px solid #E2E8E0;border-radius:18px;padding:18px 20px;display:flex;align-items:center;justify-content:space-between"><span style="font-size:18px;font-weight:700">✅ 근무 확인 알림</span><div style="width:58px;height:33px;border-radius:999px;background:#0A7D2C;position:relative"><span style="position:absolute;top:3px;right:3px;width:27px;height:27px;border-radius:50%;background:#fff"></span></div></div>
+            <div style="background:#fff;border:1px solid #E2E8E0;border-radius:18px;padding:18px 20px;display:flex;align-items:center;justify-content:space-between"><span style="font-size:18px;font-weight:700">💳 지급 알림</span><div style="width:58px;height:33px;border-radius:999px;background:#0A7D2C;position:relative"><span style="position:absolute;top:3px;right:3px;width:27px;height:27px;border-radius:50%;background:#fff"></span></div></div>
+            <div style="background:#fff;border:1px solid #E2E8E0;border-radius:18px;padding:18px 20px;display:flex;align-items:center;justify-content:space-between"><span style="font-size:18px;font-weight:700">⚠️ 위험·노쇼 알림</span><div style="width:58px;height:33px;border-radius:999px;background:#0A7D2C;position:relative"><span style="position:absolute;top:3px;right:3px;width:27px;height:27px;border-radius:50%;background:#fff"></span></div></div>
+          </div>
+        </div>
+      </x-import>
+    </div>
+
+  </div>
+
+  <!-- ===== 팝업 (확인 대화) ===== -->
+  <div style="display:flex;align-items:center;gap:12px;margin:48px 0 20px">
+    <span style="width:14px;height:14px;border-radius:50%;background:#0A7D2C"></span>
+    <span style="font-size:21px;font-weight:800;color:#19231D">팝업 · 확인 대화</span>
+    <span style="font-size:15px;color:#7a837c;font-weight:600">공고 종료 확인 · 근무 완료 확인</span>
+  </div>
+  <div style="display:flex;gap:44px;align-items:flex-start">
+
+    <div style="flex:none;display:flex;flex-direction:column;gap:13px">
+      <span style="font-size:14px;font-weight:700;color:#5b645d;padding-left:6px">공고 종료 확인 (모달)</span>
+      <x-import component-from-global-scope="IOSDevice" from="./ios-frame.jsx" hint-size="402px,874px">
+        <div data-screen-label="공고 종료 모달" style="height:100%;background:#F4F6F2;display:flex;flex-direction:column;color:#15201A;overflow:hidden;position:relative">
+          <div style="padding:66px 20px 16px;filter:blur(1.5px);opacity:.5"><div style="font-size:25px;font-weight:800;text-align:center">공고가 등록되었어요!</div><div style="background:#fff;border:1px solid #E2E8E0;border-radius:22px;height:170px;margin-top:16px"></div></div>
+          <div style="position:absolute;inset:0;background:rgba(20,30,25,.45)"></div>
+          <div style="position:absolute;left:16px;right:16px;bottom:26px;background:#fff;border-radius:26px;padding:26px 22px;box-shadow:0 20px 50px rgba(0,0,0,.3);text-align:center">
+            <div style="width:78px;height:78px;border-radius:50%;background:#F7E1DC;display:flex;align-items:center;justify-content:center;font-size:40px;margin:0 auto 14px">⛔</div>
+            <div style="font-size:23px;font-weight:800;line-height:1.4">공고를 종료할까요?</div>
+            <div style="font-size:15px;color:#6E7872;font-weight:600;margin-top:10px;line-height:1.6">종료하면 더 이상 신청을 받지 않아요.<br>확정된 인원은 그대로 유지됩니다.</div>
+            <div style="background:#F4F6F2;border-radius:16px;padding:13px 16px;margin:16px 0;font-size:15px;font-weight:700;text-align:left">사과 수확 · 6월 17일 · 확정 2/3명</div>
+            <div style="display:flex;gap:12px">
+              <button style="flex:1;border:1px solid #DDE4DC;background:#fff;border-radius:16px;padding:16px;font-size:18px;font-weight:700;color:#4A5750;cursor:pointer">취소</button>
+              <button style="flex:1.3;border:none;background:#C0392B;color:#fff;border-radius:16px;padding:16px;font-size:18px;font-weight:800;cursor:pointer">종료하기</button>
+            </div>
+          </div>
+        </div>
+      </x-import>
+    </div>
+
+    <div style="flex:none;display:flex;flex-direction:column;gap:13px">
+      <span style="font-size:14px;font-weight:700;color:#5b645d;padding-left:6px">근무 완료 확인 (모달)</span>
+      <x-import component-from-global-scope="IOSDevice" from="./ios-frame.jsx" hint-size="402px,874px">
+        <div data-screen-label="근무 완료 모달" style="height:100%;background:#F4F6F2;display:flex;flex-direction:column;color:#15201A;overflow:hidden;position:relative">
+          <div style="padding:62px 22px 8px;filter:blur(1.5px);opacity:.5"><span style="font-size:25px;font-weight:800">근무 완료 확인</span><div style="background:#fff;border:1px solid #E2E8E0;border-radius:22px;height:200px;margin-top:14px"></div></div>
+          <div style="position:absolute;inset:0;background:rgba(20,30,25,.45)"></div>
+          <div style="position:absolute;left:16px;right:16px;bottom:26px;background:#fff;border-radius:26px;padding:26px 22px;box-shadow:0 20px 50px rgba(0,0,0,.3);text-align:center">
+            <div style="width:78px;height:78px;border-radius:50%;background:#E6F4EA;display:flex;align-items:center;justify-content:center;font-size:40px;margin:0 auto 14px">✔️</div>
+            <div style="font-size:23px;font-weight:800;line-height:1.4">근무 완료를<br>확인할까요?</div>
+            <div style="font-size:15px;color:#6E7872;font-weight:600;margin-top:10px;line-height:1.6">확인하면 시니어에게 지급이 시작돼요.<br>검증 점수 82점 · 신호 정상</div>
+            <div style="background:#F4F6F2;border-radius:16px;padding:13px 16px;margin:16px 0;font-size:15px;font-weight:700;text-align:left">김○○ · 사과 수확 · 6월 17일</div>
+            <div style="display:flex;gap:12px">
+              <button style="flex:1;border:1px solid #DDE4DC;background:#fff;border-radius:16px;padding:16px;font-size:18px;font-weight:700;color:#4A5750;cursor:pointer">취소</button>
+              <button style="flex:1.3;border:none;background:#0A7D2C;color:#fff;border-radius:16px;padding:16px;font-size:18px;font-weight:800;cursor:pointer">확인하기</button>
+            </div>
+          </div>
+        </div>
+      </x-import>
+    </div>
+
+  </div>
+
+</div>
+</x-dc>
+</body>
+</html>
