@@ -41,6 +41,9 @@ Thumbs.db
 tmp/*.png
 tmp/*.pptx
 
+# Claude Code session/harness state (machine-local)
+.claude/
+
 # Keep docs and bug reports tracked
 !docs/
 
