@@ -269,6 +269,7 @@ DashboardMetric(id, agency_id, program_id, metric_key,
 | POST | `/v3/auth/verify` | 인증 확인 |
 | GET | `/v3/me` | 내 정보 조회 |
 | PUT | `/v3/me/senior-profile` | 작업 선호·회피조건·통근 설정 |
+| PUT | `/v3/me/employer-profile` | 구인자 사업자 정보 upsert |
 | PUT | `/v3/me/payout-account` | 지급 계좌 토큰 등록 |
 
 ### 7.2 AI 접수·매칭

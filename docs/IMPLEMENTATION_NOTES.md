@@ -6,6 +6,15 @@
 
 ---
 
+## 2026-06-24 (구인자 프로필 쓰기 엔드포인트 — 완료, 독립 검증 green)
+
+- `[feat]` **`PUT /v3/me/employer-profile` 추가 + 사업장 정보 폼 서버 연동(옵션 2).** 배경: `POST /v3/jobs`가 `EmployerProfile` 존재를 요구(`job.service.ts`)하나 OTP 가입은 프로필을 만들지 않고 쓰기 엔드포인트도 없어, 신규 구인자는 항상 403("권한이 없습니다")으로 공고 등록 불가였다. 기존 `PUT /v3/me/senior-profile` 패턴을 미러해 해소한다. 의도/예정 범위:
+  - **백엔드**: `me.controller.ts`에 `@Put('employer-profile')` `@Roles('employer')` 추가 → `ProfileService.upsertEmployerProfile(userId, dto)`(upsert + 첫 저장 시 pending→verified + audit `me.employer_profile.updated`). `dto/update-employer-profile.dto.ts` 신규(businessName 필수 1..120·businessRegNo?·bizType?·defaultSiteLat?(@IsLatitude)·defaultSiteLng?(@IsLongitude)·payoutMethod?(@IsIn bank_transfer|prepaid|agency_settle)). `getMe`는 이미 employerProfile 반환(변경 없음). 단위 테스트 추가.
+  - **프론트(`apps/employer-web`)**: `lib/api.ts` `updateEmployerProfile()` 추가(PUT /me/employer-profile). `BusinessProfileForm.tsx` 저장 시 서버 쓰기 호출 → `GET /v3/me` readback 으로 서버 값 표시.
+  - **문서**: TRD M1 me 엔드포인트 표·IMPLEMENTATION M1·PLAN §5·WIREFRAME 사업장 정보 탭(로컬→서버 쓰기) 갱신.
+  - **부수 효과**: 구인자가 사업장 정보를 저장하면 EmployerProfile 이 생성되어 공고 등록 403 이 해소됨.
+  - **검증 결과(④, 오케스트레이터 독립 재실행)**: backend `nest build` exit 0 · `npx jest` 521 pass / 73 suites(profile.service.spec employer-profile 3케이스 포함) · lint error 0; `apps/employer-web` build Compiled successfully · lint clean. 백엔드 재빌드+재기동 후 `PUT /v3/me/employer-profile` → 401(라우트 라이브) 확인.
+
 ## 2026-06-24 (시니어 리디자인 2단계 — 상세 화면 리스타일 + 신청 확인 모달 + 통근 상태화면 + 스플래시/오프라인)
 
 - `[feat]` **시니어 PWA 2단계: 기존 화면(음성/매칭/통근/지갑/설정/인증) 방향 A 목업 룩 리스타일 + 신청 확인 모달 + 통근 상태화면 + 시스템 화면.** 비즈니스 로직/API 호출/검증 메시지/접근성(고대비·글꼴배율·TTS·ARIA·aria-live·prefers-reduced-motion·큰 터치)·서버 계산 금액 보존. 1단계 산출 클래스/컴포넌트(`ConfirmModal`/`ScheduleList`/`.state-hero`/`.toast` 등) 재사용(중복 생성 금지).

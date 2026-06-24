@@ -213,6 +213,7 @@ G3 ─ S20─ S21─ S22
 - [ ] 무토큰 또는 만료 토큰으로 보호 엔드포인트 호출 시 401, 시니어 토큰으로 기관 전용 엔드포인트 호출 시 403이 반환된다(권한 분리 데모)
 - [ ] OTP 검증 실패가 5회 누적되면 잠금되고, Redis OTP 키는 평문 코드를 저장하지 않고 해시만 보관하며 TTL 180초가 적용됨을 확인한다
 - [ ] PUT /v3/me/senior-profile 첫 저장 완료 시 User.auth_status가 active로 전이되고, GET /v3/me가 역할에 맞는 프로필(SeniorProfile|EmployerProfile|Agency) 조인 결과를 반환한다
+- [ ] PUT /v3/me/employer-profile(businessName 필수)로 구인자 프로필 upsert 성공 시 200 반환, pending employer는 auth_status가 verified로 전이되고 GET /v3/me readback에 EmployerProfile이 포함된다
 - [ ] PUT /v3/me/payout-account 호출 시 계좌 원문은 저장되지 않고 토큰 참조(payout_account_ref)만 저장됨을 DB로 확인한다
 - [ ] 가입(verify 성공)·프로필 변경·지급 계좌 등록이 PII 마스킹/해시된 AuditEvent로 기록되고, 권한 분리·토큰 만료·OTP 재시도 단위/통합 테스트가 통과한다
 
@@ -225,6 +226,8 @@ G3 ─ S20─ S21─ S22
 - [ ] @Roles 데코레이터 + RolesGuard 구현 (4역할, system은 내부 서비스 토큰 외부 발급 불가)
 - [ ] GET /v3/me 구현 (역할별 User+프로필 조인 응답)
 - [ ] PUT /v3/me/senior-profile 구현 (선호시간·회피작업·통근·접근성·글꼴배율·TTS, 첫 저장 시 auth_status=active)
+- [ ] PUT /v3/me/employer-profile 구현 (update-employer-profile.dto.ts: businessName 필수·businessRegNo·bizType·defaultSiteLat/Lng·payoutMethod, ProfileService.upsertEmployerProfile, pending→verified 전이, 감사 이벤트 me.employer_profile.updated)
+- [ ] employer-web api.ts에 UpdateEmployerProfileInput·UpdateEmployerProfileResponse·updateEmployerProfile 함수 추가 (PUT /me/employer-profile, auth: true)
 - [ ] PUT /v3/me/payout-account 구현 (계좌 원문 토큰화 포트 전달·토큰 참조만 저장, Mock 토큰 발급)
 - [ ] AuditEvent 기록 (가입·프로필 변경·지급 계좌 등록, payload PII 마스킹/해시)
 - [ ] 단위/통합 테스트 (권한 분리·토큰 만료·OTP 재시도)

@@ -1198,7 +1198,7 @@
 
 ### 사업장 탭 (BusinessProfileForm + 사업장 정보) — 사업자 정보 + 기본 작업지 핀
 - **파일**: `apps/employer-web/src/components/BusinessProfileForm.tsx` (page.tsx `panel-profile`)
-- **접근**: 인증 필요. M1 백엔드에 employer 프로필 쓰기 엔드포인트가 없어 입력값은 로컬 보관(`saveEmployerProfileLocal`)하고 `GET /v3/me`로 읽어 표시.
+- **접근**: 인증 필요. `PUT /v3/me/employer-profile`로 서버 upsert, 저장 후 `GET /v3/me` readback으로 표시.
 - **레이아웃**:
 ```
 ┌──────────────────────────────────────┐
@@ -1219,7 +1219,7 @@
 ```
 - **구성요소**: 카드1 "사업자 정보" — label "사업자명 *"(필수), "업종 (선택)"(placeholder "예: 과수원, 소상공인"), "지급 방식" select(계좌 이체/선불(충전)/기관 정산); 카드2 "기본 작업지 핀" — hint "공고 등록 시 기본값으로 재사용됩니다. (지도 연동은 추후 — 현재 좌표 직접 입력)", 지도 Stub(해치무늬 배경, 중앙 📍, height 130px, border `#E2E8E0`, radius 14px), 위도/경도 입력(나란히); 버튼 "저장하기"(녹색 pill large, 저장 중 "저장 중…"); 저장 후 "저장된 정보" readback 카드(사업자명/업종/지급 방식/작업지 dl).
 - **상태**: 초기 로딩("정보를 불러오는 중입니다…", `role="status"`) / 입력(로컬값 프리필) / 검증 에러("사업자명을 입력해 주세요.", "좌표 형식이 올바르지 않습니다.") / 저장 성공("사업자 정보와 작업지 핀을 저장했습니다.") / 서버 readback 존재 시 "저장된 정보" 카드 노출.
-- **API**: `GET /v3/me` (getMe, `auth: true`, 읽기/표시). 쓰기는 로컬 저장(백엔드 쓰기 엔드포인트 미구현).
+- **API**: 쓰기 — `PUT /v3/me/employer-profile` (updateEmployerProfile, `auth: true`); 읽기/표시 — `GET /v3/me` (getMe, `auth: true`) readback.
 
 ---
 

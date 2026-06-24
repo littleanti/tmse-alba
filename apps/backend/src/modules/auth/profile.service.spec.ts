@@ -30,7 +30,24 @@ function makePrisma(initialAuthStatus: AuthStatus = AuthStatus.pending) {
         },
       ),
     },
+    employerProfile: {
+      upsert: jest.fn(
+        async ({ where, create, update }: { where: { userId: string }; create: Record<string, unknown>; update: Record<string, unknown> }) => {
+          const existing = profiles.get(where.userId);
+          const merged = existing ? { ...existing, ...update } : { ...create };
+          profiles.set(where.userId, merged);
+          return merged;
+        },
+      ),
+    },
   };
+}
+
+function makeEmployerPrisma(initialAuthStatus: AuthStatus = AuthStatus.pending) {
+  const prisma = makePrisma(initialAuthStatus);
+  prisma._user.role = 'employer';
+  prisma._user.name = '청송농원';
+  return prisma;
 }
 
 describe('ProfileService', () => {
@@ -63,6 +80,61 @@ describe('ProfileService', () => {
     const res = await svc.upsertSeniorProfile('u_1', { fontScale: 1.2 });
     expect(res.authStatus).toBe(AuthStatus.verified);
     expect(prisma.user.update).not.toHaveBeenCalled();
+  });
+
+  it('(e) 첫 employer-profile 저장 시 프로필 생성 + pending → verified 전이', async () => {
+    const prisma = makeEmployerPrisma(AuthStatus.pending);
+    const svc = new ProfileService(prisma as never, auditMock as never);
+    const res = await svc.upsertEmployerProfile('u_1', {
+      businessName: '청송농원',
+      businessRegNo: '123-45-67890',
+      bizType: 'farm',
+      defaultSiteLat: 36.1,
+      defaultSiteLng: 127.4,
+      payoutMethod: 'prepaid',
+    });
+    expect(res.updated).toBe(true);
+    expect(res.authStatus).toBe(AuthStatus.verified);
+    expect(prisma.employerProfile.upsert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { userId: 'u_1' },
+        create: expect.objectContaining({ userId: 'u_1', businessName: '청송농원' }),
+      }),
+    );
+    expect(prisma.user.update).toHaveBeenCalled();
+    expect(auditMock.record).toHaveBeenCalledWith(
+      'me.employer_profile.updated',
+      'user',
+      'u_1',
+      expect.objectContaining({ fields: expect.any(Array) }),
+      'u_1',
+    );
+  });
+
+  it('employer-profile: 기존 프로필 부분 갱신 시 authStatus 유지(상태 전이 없음)', async () => {
+    const prisma = makeEmployerPrisma(AuthStatus.verified);
+    const svc = new ProfileService(prisma as never, auditMock as never);
+    const res = await svc.upsertEmployerProfile('u_1', {
+      businessName: '청송농원',
+      bizType: 'restaurant',
+    });
+    expect(res.authStatus).toBe(AuthStatus.verified);
+    expect(prisma.user.update).not.toHaveBeenCalled();
+    expect(prisma.employerProfile.upsert).toHaveBeenCalled();
+  });
+
+  it('employer-profile: businessName 만으로 생성 가능', async () => {
+    const prisma = makeEmployerPrisma(AuthStatus.pending);
+    const svc = new ProfileService(prisma as never, auditMock as never);
+    const res = await svc.upsertEmployerProfile('u_1', { businessName: '청송농원' });
+    expect(res.updated).toBe(true);
+    expect(res.authStatus).toBe(AuthStatus.verified);
+    expect(prisma.employerProfile.upsert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        create: { userId: 'u_1', businessName: '청송농원' },
+        update: { businessName: '청송농원' },
+      }),
+    );
   });
 
   it('getMe: senior 는 계좌 등록 여부만 노출(토큰/원문 비노출)', async () => {

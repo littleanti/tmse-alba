@@ -4,6 +4,7 @@ import { CurrentUser, type AuthUser } from '../../common/decorators/current-user
 import { ProfileService } from './profile.service';
 import { PayoutAccountService } from './payout-account.service';
 import { UpdateSeniorProfileDto } from './dto/update-senior-profile.dto';
+import { UpdateEmployerProfileDto } from './dto/update-employer-profile.dto';
 import { UpdatePayoutAccountDto } from './dto/update-payout-account.dto';
 
 /**
@@ -34,6 +35,17 @@ export class MeController {
   ) {
     if (!user) throw new UnauthorizedException();
     return this.profile.upsertSeniorProfile(user.id, dto);
+  }
+
+  /** PUT /v3/me/employer-profile — employer 전용. */
+  @Put('employer-profile')
+  @Roles('employer')
+  async updateEmployerProfile(
+    @CurrentUser() user: AuthUser | undefined,
+    @Body() dto: UpdateEmployerProfileDto,
+  ) {
+    if (!user) throw new UnauthorizedException();
+    return this.profile.upsertEmployerProfile(user.id, dto);
   }
 
   /** PUT /v3/me/payout-account — senior 전용. */

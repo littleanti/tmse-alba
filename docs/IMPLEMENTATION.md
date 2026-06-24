@@ -871,7 +871,8 @@ M0는 실연동을 하지 않는다. 다만 후속 마일스톤이 곧바로 주
 7. **RBAC 가드**: `@Roles(...)` 데코레이터 + `RolesGuard`. 토큰 클레임 `role`을 허용 역할 집합과 대조. `system` 역할은 내부 서비스 토큰(외부 발급 불가).
 8. **`GET /v3/me`**: 역할에 따라 `User`+(SeniorProfile|EmployerProfile|Agency) 조인 응답.
 9. **`PUT /v3/me/senior-profile`**: senior 전용. 선호 시간/회피 작업/통근/접근성/글꼴배율/TTS 저장. 첫 저장 완료 시 `User.auth_status=active`.
-10. **`PUT /v3/me/payout-account`**: senior 전용. 계좌 원문(은행코드/계좌/예금주)을 토큰화 포트로 전달 → **토큰 참조(`payout_account_ref`)만 저장**, 원문 비저장.
+10. **`PUT /v3/me/employer-profile`**: employer 전용. 사업자명(필수)·사업자등록번호·업종·기본 작업지 좌표·지급 방식 upsert. `auth_status=pending` 이면 `verified` 로 전이. 계좌 원문 없음(PII 비저장).
+11. **`PUT /v3/me/payout-account`**: senior 전용. 계좌 원문(은행코드/계좌/예금주)을 토큰화 포트로 전달 → **토큰 참조(`payout_account_ref`)만 저장**, 원문 비저장.
 11. **AuditEvent 기록**: 가입(verify 성공), 프로필 변경, 지급 계좌 등록을 감사 이벤트로 남김(payload는 PII 마스킹/해시).
 12. **테스트**: 권한 분리·토큰 만료·OTP 재시도 단위/통합 테스트(§9).
 13. **클라이언트**: 시니어 앱 본인인증·프로필 화면, 구인자 앱 본인인증·사업자 정보·작업지 핀 화면(§7).
@@ -888,6 +889,7 @@ M0는 실연동을 하지 않는다. 다만 후속 마일스톤이 곧바로 주
 | `POST /v3/auth/verify` | 공개 | 공개 | 공개 | — |
 | `GET /v3/me` | O(본인) | O(본인) | O(본인) | — |
 | `PUT /v3/me/senior-profile` | O(본인) | X(403) | X(403) | — |
+| `PUT /v3/me/employer-profile` | X(403) | O(본인) | X(403) | — |
 | `PUT /v3/me/payout-account` | O(본인) | X(403) | X(403) | — |
 
 > 본인 스코프 규칙: `/v3/me/*`는 항상 `req.user.sub` 기준으로만 동작한다(타인 user_id 지정 불가). `agency_admin`은 M1에서 자신의 `Agency` 정보만 조회하며, 사업별 집계 조회는 M8에서 추가된다. `system`은 M1 엔드포인트의 외부 호출 주체가 아니다(자동 이벤트·감사 기록 주체로만 사용).
@@ -1034,7 +1036,28 @@ CREATE UNIQUE INDEX uq_employer_reg_no ON employer_profile(business_reg_no) WHER
 ```
 - 허용 역할: **senior 전용**. 상태코드: `200`, `400`(검증 실패: fontScale 범위/좌표/enum), `401`, `403`(employer·agency_admin).
 
-##### 4.5 `PUT /v3/me/payout-account` — 지급 계좌 토큰 등록
+##### 4.5 `PUT /v3/me/employer-profile` — 구인자 사업자 정보 upsert
+
+```jsonc
+// 요청 (DTO: update-employer-profile.dto.ts)
+{
+  "businessName": "홍길동 농장",          // 필수, @IsString @IsNotEmpty @MaxLength(120)
+  "businessRegNo": "123-45-67890",        // 선택, @IsOptional @IsString @MaxLength(20)
+  "bizType": "과수원",                    // 선택, @IsOptional @IsString @MaxLength(40)
+  "defaultSiteLat": 36.123,              // 선택, @IsOptional @IsLatitude
+  "defaultSiteLng": 127.456,             // 선택, @IsOptional @IsLongitude
+  "payoutMethod": "bank_transfer"        // 선택, @IsOptional @IsIn(['bank_transfer','prepaid','agency_settle'])
+}
+```
+```jsonc
+// 200 OK
+{ "updated": true, "authStatus": "verified" }
+```
+- **위치**: `me.controller.ts`. `@Put('employer-profile')` `@Roles('employer')`. `CurrentUser.id` 본인 스코프. `ProfileService.upsertEmployerProfile(user.id, dto)` 위임.
+- **허용 역할**: **employer 전용**. 상태코드: `200`, `400`(검증 실패: businessName 누락/좌표 무효/payoutMethod 범위 외), `401`, `403`(senior·agency_admin).
+- **upsert 규약**: `prisma.employerProfile.upsert({ where:{userId}, create:data, update:updateData })`. `undefined` 필드는 update payload 에서 스킵. `auth_status=pending` → `verified` 전이. 감사 이벤트 `me.employer_profile.updated` 기록.
+
+##### 4.6 `PUT /v3/me/payout-account` — 지급 계좌 토큰 등록
 
 ```jsonc
 // 요청 (원문은 서버가 토큰화 후 폐기, 저장하지 않음)
@@ -1053,7 +1076,7 @@ CREATE UNIQUE INDEX uq_employer_reg_no ON employer_profile(business_reg_no) WHER
 ```text
 src/auth-identity/
   auth.controller.ts          # /v3/auth/otp, /v3/auth/verify
-  me.controller.ts            # /v3/me, /v3/me/senior-profile, /v3/me/payout-account
+  me.controller.ts            # /v3/me, /v3/me/senior-profile, /v3/me/employer-profile, /v3/me/payout-account
   auth.service.ts             # OTP 발급/검증, JWT 발급/회전
   profile.service.ts          # senior/employer 프로필 upsert, auth_status 전이
   payout-account.service.ts   # 토큰화 포트 호출, ref 저장
@@ -1064,7 +1087,7 @@ src/auth-identity/
   strategies/jwt.strategy.ts
   dto/
     request-otp.dto.ts  verify-otp.dto.ts
-    update-senior-profile.dto.ts  update-payout-account.dto.ts
+    update-senior-profile.dto.ts  update-employer-profile.dto.ts  update-payout-account.dto.ts
   entities/
     user.entity.ts  agency.entity.ts
     senior-profile.entity.ts  employer-profile.entity.ts
@@ -1217,6 +1240,28 @@ async upsertSeniorProfile(userId: string, dto: UpdateSeniorProfileDto) {
 }
 ```
 
+##### 6.6 구인자 프로필 저장 + 상태 전이 (`profile.service.upsertEmployerProfile`)
+
+```ts
+async upsertEmployerProfile(userId: string, dto: UpdateEmployerProfileDto) {
+  const loc = (dto.defaultSiteLat && dto.defaultSiteLng)
+    ? toGeography(dto.defaultSiteLng, dto.defaultSiteLat) : undefined;
+  // undefined 필드는 update payload 에서 스킵 — 기존 값 보존
+  const updateData = Object.fromEntries(
+    Object.entries({ ...dto, defaultSiteLoc: loc })
+      .filter(([, v]) => v !== undefined)
+  );
+  const data: Prisma.EmployerProfileUncheckedCreateInput = { userId, ...updateData };
+  await this.prisma.employerProfile.upsert({ where: { userId }, create: data, update: updateData });
+  const user = await this.users.findById(userId);
+  if (user.authStatus === 'pending')                   // 첫 프로필 완료 → verified
+    await this.users.update(userId, { authStatus: 'verified' });
+  await this.audit.record('me.employer_profile.updated', 'user', userId,
+    { fields: Object.keys(updateData) }, userId);
+  return { updated: true, authStatus: user.authStatus === 'pending' ? 'verified' : user.authStatus };
+}
+```
+
 ---
 
 #### 7. 클라이언트 화면·컴포넌트 상세
@@ -1261,6 +1306,9 @@ TRD §12 **보안(권한 분리·계좌 토큰화)** 영역에 매핑.
 |---|---|---|---|
 | T1 | 권한 분리 | senior 토큰으로 `PUT /v3/me/senior-profile` | 200 |
 | T2 | 권한 분리 | employer 토큰으로 `PUT /v3/me/senior-profile` | 403 |
+| T2b | 권한 분리 | employer 토큰으로 `PUT /v3/me/employer-profile` (businessName 포함) | 200 |
+| T2c | 권한 분리 | senior 토큰으로 `PUT /v3/me/employer-profile` | 403 |
+| T2d | 상태 전이 | pending employer 첫 employer-profile 저장 | `auth_status`: pending→verified |
 | T3 | 권한 분리 | agency_admin 토큰으로 `PUT /v3/me/payout-account` | 403 |
 | T4 | 권한 분리 | 토큰 없이 `GET /v3/me` | 401 |
 | T5 | 토큰 만료 | exp 지난 access 토큰으로 `GET /v3/me` | 401 |
@@ -1284,7 +1332,7 @@ TRD §12 **보안(권한 분리·계좌 토큰화)** 영역에 매핑.
 - [ ] `POST /v3/auth/otp`·`/verify`가 `OtpSender`(Mock) 뒤에서 동작, OTP는 해시·1회용·만료·재시도 잠금 적용
 - [ ] JWT access/refresh 발급·검증, 클레임 `role`(senior/employer/agency_admin/system) 포함
 - [ ] `RolesGuard`가 §2 매트릭스대로 401/403 분기(T1~T6 통과)
-- [ ] `GET /v3/me`·`PUT /v3/me/senior-profile`·`PUT /v3/me/payout-account` 동작, senior-profile 6필드(선호시간/회피작업/통근/접근성/글꼴배율/TTS) 저장
+- [ ] `GET /v3/me`·`PUT /v3/me/senior-profile`·`PUT /v3/me/employer-profile`·`PUT /v3/me/payout-account` 동작, senior-profile 6필드(선호시간/회피작업/통근/접근성/글꼴배율/TTS) 저장, employer-profile upsert(businessName 필수·좌표·payoutMethod) + pending→verified 전이
 - [ ] 지급 계좌가 토큰 참조만 저장되고 원문 비저장(T11 통과)
 - [ ] 가입·프로필 변경·계좌 등록이 `AuditEvent`에 PII 마스킹으로 기록(T12)
 - [ ] 외부 의존성(OTP·토큰화)이 Port 뒤 Mock으로 동작, provider 교체로 실연동 가능

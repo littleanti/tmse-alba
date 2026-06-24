@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import {
   getMe,
+  updateEmployerProfile,
   ApiError,
   saveEmployerProfileLocal,
   loadEmployerProfileLocal,
@@ -14,8 +15,9 @@ import {
  * 구인자 사업자 정보 + 기본 작업지 핀 (03_IMPL §M1.7.2
  * BusinessProfileScreen + DefaultSitePinScreen).
  *
- * 지도는 Stub(좌표 직접 입력) — 00_BUILD_CONTEXT §4. M1 백엔드는 employer
- * 프로필 쓰기 엔드포인트가 없어 입력값을 로컬 보관하고 GET /v3/me 로 읽어 확인한다.
+ * 지도는 Stub(좌표 직접 입력) — 00_BUILD_CONTEXT §4. 저장은 서버 쓰기
+ * (PUT /v3/me/employer-profile) → GET /v3/me readback 으로 서버 저장값을 표시한다.
+ * 로컬 보관(saveEmployerProfileLocal)은 다음 방문 프리필 캐시로만 유지한다.
  */
 
 const PAYOUT_METHODS: { value: PayoutMethod; label: string }[] = [
@@ -80,7 +82,7 @@ export default function BusinessProfileForm() {
     );
   }
 
-  function handleSave(e: React.FormEvent) {
+  async function handleSave(e: React.FormEvent) {
     e.preventDefault();
     setIsError(false);
     setMessage('');
@@ -104,8 +106,20 @@ export default function BusinessProfileForm() {
       defaultSiteLng: lng === '' ? null : Number(lng),
     };
     try {
+      // 서버 쓰기(PUT /v3/me/employer-profile)
+      await updateEmployerProfile({
+        businessName: profile.businessName!,
+        businessRegNo: profile.businessRegNo,
+        bizType: profile.bizType,
+        defaultSiteLat: profile.defaultSiteLat,
+        defaultSiteLng: profile.defaultSiteLng,
+        payoutMethod: profile.payoutMethod,
+      });
+      // 다음 방문 프리필 캐시 갱신
       saveEmployerProfileLocal(profile);
-      setServerProfile(profile);
+      // 서버 저장값을 readback 으로 표시(GET /v3/me)
+      const me = await getMe();
+      setServerProfile(me.employerProfile ?? profile);
       setMessage('사업자 정보와 작업지 핀을 저장했습니다.');
     } catch (err) {
       setIsError(true);

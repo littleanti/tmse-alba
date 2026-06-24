@@ -194,6 +194,32 @@ export function getMe(): Promise<MeResponse> {
   return apiFetch<MeResponse>('/me', { auth: true });
 }
 
+/** PUT /v3/me/employer-profile 요청 (businessName 필수). */
+export interface UpdateEmployerProfileInput {
+  businessName: string;
+  businessRegNo?: string | null;
+  bizType?: string | null;
+  defaultSiteLat?: number | null;
+  defaultSiteLng?: number | null;
+  payoutMethod?: PayoutMethod;
+}
+
+export interface UpdateEmployerProfileResponse {
+  updated: boolean;
+  authStatus: AuthStatusValue;
+}
+
+/** PUT /v3/me/employer-profile — 사업자 정보·기본 작업지 핀 저장. */
+export function updateEmployerProfile(
+  input: UpdateEmployerProfileInput,
+): Promise<UpdateEmployerProfileResponse> {
+  return apiFetch<UpdateEmployerProfileResponse>('/me/employer-profile', {
+    method: 'PUT',
+    auth: true,
+    body: JSON.stringify(input),
+  });
+}
+
 /* ─────────────── 사업자 정보·작업지 핀 (로컬 보관, M1 데모) ───────────── */
 
 const EMPLOYER_PROFILE_KEY = 'tmse_employer_profile';
