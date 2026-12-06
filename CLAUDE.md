@@ -132,7 +132,7 @@ GR-1의 ① 착수 문서 업데이트를 마친 직후, ③ 구현으로 넘어
 - **웹앱(`apps/dashboard` / `apps/senior-web` / `apps/employer-web`)**: 최소 `npm run build` + `npm run lint` green. 로직이 있으면 단위 테스트 추가.
 - **실 DB가 떠 있을 때(선택, 더 강한 검증)**: `apps/backend`에서 `npm run test:int`(실 PostGIS+Redis, 외부는 Mock). PostGIS/멱등/상태머신처럼 단위로 못 잡는 것을 검증.
 - **브라우저 동작 검증(선택)**: Chrome MCP로 실 서버 E2E. 결과는 `docs/VERIFICATION.md`.
-- DB/외부 인프라 기동·포트 등 환경 절차는 메모리/`docs/BUILD_CONTEXT.md` 참조(예: 이 머신은 Redis를 16379로 매핑).
+- DB/외부 인프라 기동·포트 등 환경 절차는 `docs/BUILD_CONTEXT.md §5` 참조(예: 이 머신은 Redis를 16379로 매핑).
 
 ### GR-4. 환경·아키텍처 제약 (`docs/BUILD_CONTEXT.md`가 단일 진실원천)
 - 클라이언트는 **Next.js 모바일 웹앱(PWA)** 으로 구현한다(네이티브 Android 아님). 비즈니스 로직은 전부 서버사이드.
@@ -156,11 +156,10 @@ GR-1의 ① 착수 문서 업데이트를 마친 직후, ③ 구현으로 넘어
 | `IMPLEMENTATION.md` | 무엇을 만드나 (M0~M9 상세 작업·코드·DDL) — **구현 단일 진실원천** |
 | `ROADMAP.md` | 언제/왜 단계가 열리나 (Phase 게이트) |
 | `PLAN.md` | 일정·검증 골(🎯)·개발 TODO(🔨) |
-| `LOG.md` | **변경 이력(Changelog)** — GR-1의 기본 기록처 (`Dn` 번호 · 릴리스 날짜 헤더) |
+| `LOG.md` | **변경 이력(Changelog)** — GR-1의 기본 기록처 (`Dn` 번호 · 릴리스 날짜 헤더). 2026-06-21 이후 전 이력 |
 | `BUILD_CONTEXT.md` | 이 환경 실행 규약 (웹앱 전환·Mock·검증 바) |
 | `VERIFICATION.md` | 통합 검증 보고 — 브라우저 E2E + 실 DB 통합테스트 결함·수정·회귀 |
 | `WIREFRAME.md` | 화면 설계 — 대시보드·시니어·구인자 전 페이지 레이아웃(와이어프레임) |
-| `IMPLEMENTATION_NOTES.md` | **보관(Archive)** — 2026-12-06 이전 변경 이력. 새 항목은 추가하지 않는다 |
 
 ## 참고/규약
 - 기록 방식: `LOG.md`는 **append**(이력 누적), PRD/TRD/IMPLEMENTATION/PLAN은 **정정**(현재 상태로 덮어쓰기)이 기본 동작이다.

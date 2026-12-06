@@ -25,7 +25,8 @@ npm run --workspace apps/backend prisma:generate  # prisma client 생성 시도(
 - `GET /v3/health` — `@Public`, Terminus 기반, DB(Prisma ping)/Redis(TCP PING) 인디케이터.
   DB/Redis 가 없으면 503 JSON, 정상이면 200 JSON 을 반환한다.
 
-## 이 환경(Docker 없음) 메모
+## 테스트 · 실 DB 메모
 
-- DB/Redis 가 없으므로 `prisma migrate` 는 실행하지 않는다(마이그레이션 SQL 은 `prisma/migrations/` 에 작성).
-- 단위 테스트는 Prisma/Redis 인디케이터를 모킹하여 DB 없이 통과한다.
+- 단위 테스트(`npm test`)는 Prisma/Redis 인디케이터를 모킹하여 DB 없이 통과한다.
+- 실 DB 통합 테스트(`npm run test:int`)는 `infra/docker-compose.yml`로 PostGIS·Redis를 띄우고 `npx prisma migrate deploy` 후 실행한다.
+  이 머신의 기동 절차(Docker PATH, Redis 16379 매핑)는 `docs/BUILD_CONTEXT.md §5`.

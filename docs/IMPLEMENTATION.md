@@ -2917,7 +2917,7 @@ OpenTelemetry 스팬: `match.auto_search`(속성: `senior_id`, `candidate_count`
 
 **선행 조건(의존성)**: M4 (`Application`이 `confirmed` 상태로 존재해야 통근 계획을 생성할 수 있음). 횡단 의존으로 Audit(이벤트 기록), Notification(픽업/탑승/출근 알림), Trust/Risk·Match(대체 후보 탐색·신뢰 갱신), Payout(verified 후속)은 **인터페이스(Port)로만 주입**하고 본 마일스톤에서는 스텁/Mock으로 시작한다.
 
-**데모 산출물**: QR 탑승 → 지오펜스 도착 → 출근 → 구인자 전자확인 → `WorkCompletionProof.verified` 생성 → (스텁) 지급 이벤트 발행 로그 확인. 추가로 "QR 누락 + 지오펜스만" 입력 시 `pending_auto_retry`로 떨어지는 경계 케이스 데모.
+**데모 산출물**: QR 탑승 → 지오펜스 도착 → 출근 → 구인자 전자확인 → `WorkCompletionProof.verified` 생성 → (스텁) 지급 이벤트 발행 로그 확인. 추가로 QR 누락 경계 케이스 데모 — 지오펜스+시간대+구인자확인이면 `pending_auto_retry`(§10 T3), 지오펜스 경계(0.5)+시간대만이면 `rejected_or_no_show`(§10 T4). *(2026-12-06 정정 — 같은 문서 §10 T3/T4 표와 어긋나던 서술, LOG D26)*
 
 **FR 커버**: FR-S-06·07, FR-E-06, FR-A-04(S)·05
 **TRD 매핑**: §4.3 통근 자동 확인, §4.4 출근·근무 완료, §8.3 통근 성공 확률, §8.4 출근 검증 점수, §10.1 통근/출근 검증 실패, §12 통근·출근.
