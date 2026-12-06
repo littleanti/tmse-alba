@@ -1,6 +1,9 @@
-# IMPLEMENTATION_NOTES — 변경 이력 (Changelog)
+# IMPLEMENTATION_NOTES — 변경 이력 (Changelog) · 보관(Archive)
 
-이 파일은 `CLAUDE.md` GR-1의 기본 문서다. **최신 항목을 맨 위에** 두고,
+> **2026-12-06부로 보관 문서다.** 새 변경 이력은 [`LOG.md`](./LOG.md)에 기록한다(LOG D1 참고).
+> 아래는 그 이전 이력이며, 이 파일에는 더 이상 항목을 추가하지 않는다.
+
+(보관 전 규칙) **최신 항목을 맨 위에** 두고,
 태그(`[feat]`/`[fix]`/`[test]`/`[docs]`/`[chore]`) + 변경 파일 경로 + 검증 결과를 적는다.
 날짜는 절대 날짜로 기록한다.
 
