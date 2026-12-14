@@ -8,11 +8,32 @@
 - 태그 `[feat]`/`[fix]`/`[test]`/`[docs]`/`[chore]`, 날짜는 항상 절대 날짜.
 - **D1~D24는 2026-12-06에 옛 `docs/IMPLEMENTATION_NOTES.md`와 git 이력에서 이관한 항목**이다(D26).
   작업 단위 = 커밋 단위로 나눴고, 당시 규칙 번호(옛 GR-n·①~⑤)는 현행 `CLAUDE.md` 번호로 바꿔 적었다.
-  원격 저장소가 설정된 적이 없어 푸시 이력이 없으므로 전 항목이 `[Unreleased]`다.
+  원격 저장소는 2026-12-14에 처음 설정됐고(D27, `github.com/littleanti/tmse-alba`, public), 그 첫 푸시로 D1~D27이
+  함께 `[2026-12-14]`로 릴리스됐다. 그래서 그 이전 항목의 실제 작업일은 헤더 tail의 날짜로 남아 있다.
 
 ---
 
-## [Unreleased] — 2026-12-06 · D26. 기존 문서를 새 규칙에 맞게 정합화 — 이력 이관 · PLAN 상태 · BUILD_CONTEXT
+## [2026-12-14] — D27. GitHub 공개 원격 등록 + 첫 푸시(릴리스 기점)
+
+- `[chore]` · 2026-12-14 · 상태: `완료` (검증 비대상 — 원격 설정과 문서만 변경, 코드 무변경. 첫 CI 실행은 이 푸시에서 GitHub Actions가 수행)
+- **착수 배경**: 사용자 요청 — `littleanti` 계정에 이 저장소를 **public**으로 등록하고 기존 커밋 히스토리(26커밋)를 그대로 올린다.
+  원격이 처음 생기므로 이 푸시가 첫 릴리스 기점이 된다(`CLAUDE.md` GR-1 ⑥).
+- **결과**: `https://github.com/littleanti/tmse-alba`(public) 생성 · `origin` = `git@github.com:littleanti/tmse-alba.git` 등록 ·
+  기존 26커밋 + 이 커밋을 `main`에 그대로 푸시(히스토리 재작성 없음). 계획과 달라진 점 없음.
+- **사전 점검(공개 전)**: 전 히스토리에서 시크릿 패턴(GitHub/AWS/Anthropic/Slack 토큰, private key)과 `.env` 실파일 커밋 여부를 검사 —
+  검출 0건. 커밋된 env 파일은 `*.example`뿐이고 값은 dev 더미(`tmse_local_pw`, `dev-dummy-secret-change-me`)와 테스트용 JWT 시크릿뿐.
+- **계획**: `gh repo create littleanti/tmse-alba --public` → `origin` 등록 → `main` 푸시(히스토리 보존, 재작성 없음).
+  같은 푸시 커밋에서 D1~D27 헤더를 `[Unreleased]` → `[2026-12-14]`로 확정한다.
+- **범위 밖**: 미추적 `docs/USER_GUIDE/`는 이번 커밋·푸시에 포함하지 않는다(사용자 요청 범위 아님).
+- **변경 파일**: `docs/LOG.md`(D27 · D1~D27 헤더 `[2026-12-14]` 확정 · 도입부 "원격 미설정" 문구 정정), `docs/PLAN.md`(M0 현황 문구).
+- **문서 검토**:
+  - PRD — 해당 없음: 요구·범위·성공 기준 무변경.
+  - TRD — 해당 없음: 설계·스키마·API 계약·구성값 무변경.
+  - IMPLEMENTATION — 해당 없음: 마일스톤 작업 분해·코드·DDL 명세 무변경.
+  - PLAN — 변경 예정: `§5 M0` 현황의 "CI가 PR에서 실행된 기록 없음(원격 미설정)"에서 "원격 미설정"이 사실이 아니게 된다.
+    ✅ "CI가 PR에서 녹색"은 PR 실행 기준이라 이번 main 푸시로는 체크하지 않는다.
+
+## [2026-12-14] — 2026-12-06 · D26. 기존 문서를 새 규칙에 맞게 정합화 — 이력 이관 · PLAN 상태 · BUILD_CONTEXT
 
 - `[docs]` · 2026-12-06 · 상태: `완료` (검증 비대상 — 문서만 변경, 코드 무변경)
 - **착수 배경**: D25로 `CLAUDE.md` 규칙 체계가 바뀌었으나 기존 문서는 옛 형식 그대로다 —
@@ -59,7 +80,7 @@
   6. **대시보드 캐시 무효화 안 됨** — 구독은 `payout.paid`, 발행은 `payout.succeeded`. 롤업 스케줄러 `start()`는 로그만 남기고 타이머 없음.
   7. confirm 시 룰 재검증(422) 미구현, `recordArrival`·`onBoardingTimeout` 호출 경로 없음, OTP 저장소가 InMemory 클라이언트로 구동.
 
-## [Unreleased] — 2026-12-06 · D25. CLAUDE.md 통합 — 원본 규칙 + `CLAUDE copy.md` 규칙 체계 병합
+## [2026-12-14] — 2026-12-06 · D25. CLAUDE.md 통합 — 원본 규칙 + `CLAUDE copy.md` 규칙 체계 병합
 
 - `[docs]` · 2026-12-06 · 상태: `완료` (검증 비대상 — 규칙 문서만 변경, 코드 무변경) · 커밋 `48617ac`
 - **배경**: 루트에 `CLAUDE.md`(프로젝트 전용, git 추적)와 `CLAUDE copy.md`(범용 템플릿, 미추적) 두 규칙 문서가 공존해
@@ -78,7 +99,7 @@
 - **문서 검토**: PRD·TRD·IMPLEMENTATION·PLAN 모두 해당 없음 — 규칙 문서만 변경.
 - **정정(D26)**: 작성 당시 번호는 D1이었으나, D26에서 옛 이력을 D1~D24로 이관하면서 D25로 재번호했다.
 
-## [Unreleased] — 2026-06-24 · D24. 입력 중 자동 하이픈 — 휴대폰·사업자등록번호
+## [2026-12-14] — 2026-06-24 · D24. 입력 중 자동 하이픈 — 휴대폰·사업자등록번호
 
 - `[feat]` · 2026-06-24 · 상태: `완료` · 커밋 `f00bcbd`
 - **내용**: placeholder 예시에 하이픈이 있는 입력창에서 타이핑하면 숫자만 추출해 자리 구분 하이픈을 자동 삽입.
@@ -87,7 +108,7 @@
   - **제외**: Application ID(UUID) 입력 — `apps/senior-web/src/components/CommuteFlow.tsx`, `apps/employer-web/src/components/CompletionConfirm.tsx`. placeholder `a1b2c3d4-…`의 하이픈은 식별자 일부(붙여넣기 대상)라 자동 삽입 시 정상 입력이 손상되므로 적용하지 않음.
 - **검증**: senior-web·employer-web·dashboard 모두 `npm run build` Compiled successfully · `npm run lint` "No ESLint warnings or errors". 백엔드 변경 없음(`normalizePhone`이 하이픈 제거 정규화 → OTP 흐름 무영향).
 
-## [Unreleased] — 2026-06-24 · D23. 구인자 프로필 쓰기 엔드포인트 `PUT /v3/me/employer-profile` + 사업장 정보 폼 서버 연동
+## [2026-12-14] — 2026-06-24 · D23. 구인자 프로필 쓰기 엔드포인트 `PUT /v3/me/employer-profile` + 사업장 정보 폼 서버 연동
 
 - `[feat]` · 2026-06-24 · 상태: `완료` · 커밋 `316bb13`
 - **배경**: `POST /v3/jobs`가 `EmployerProfile` 존재를 요구(`job.service.ts`)하나 OTP 가입은 프로필을 만들지 않고 쓰기 엔드포인트도 없어,
@@ -102,7 +123,7 @@
 - **검증**(독립 재실행): backend `nest build` exit 0 · `npx jest` 521 pass / 73 suites · lint error 0; `apps/employer-web` build Compiled successfully · lint clean.
   백엔드 재빌드+재기동 후 `PUT /v3/me/employer-profile` → 401(라우트 라이브) 확인.
 
-## [Unreleased] — 2026-06-24 · D22. 시니어 앱 리디자인(방향 A 라이트/녹색) + 내 일정·취소 API
+## [2026-12-14] — 2026-06-24 · D22. 시니어 앱 리디자인(방향 A 라이트/녹색) + 내 일정·취소 API
 
 - `[docs]` `[feat]` · 2026-06-24 · 상태: `완료` · 커밋 `0a3cfec`
 - **기준**: `docs/시니어 앱 목업.dc.html`(방향 A 채택). 블루(#0b5cab)→녹색(#0A7D2C) 하우스 테마로 통일.
@@ -123,7 +144,7 @@
 - **검증**(독립 재실행): backend `nest build` exit 0 · `npx jest` 518 pass / 73 suites · lint error/warning 0;
   `apps/senior-web` build Compiled successfully(6 라우트, `/schedule` 5.04 kB) · lint clean. 접근성 훅(`font-size:20px`·`data-contrast='high'`·reduced-motion·dark) grep으로 보존 확인.
 
-## [Unreleased] — 2026-06-24 · D21. 구인자 앱 리디자인(라이트/녹색) + 목록 내비게이션 API
+## [2026-12-14] — 2026-06-24 · D21. 구인자 앱 리디자인(라이트/녹색) + 목록 내비게이션 API
 
 - `[docs]` `[feat]` · 2026-06-24 · 상태: `완료` · 커밋 `bdaf22d`
 - **기준**: `docs/구인자 앱 목업.dc.html`.
@@ -145,13 +166,13 @@
   `CompletionConfirm`(신호 요약 4막대·근무 완료 확인 모달·검증대기/미출근/완료 상태화면), `PayoutSummary`(내 부담액 카드·split-bar·근무 완료 전 경고), `JobPostForm`(등록완료/종료됨 카드·종료 확인 모달), `BusinessProfileForm`(카드 스타일). 비즈니스 로직·서버 계산값 보존.
 - **검증**(독립 재실행): backend `nest build` exit 0 · `npx jest` 506 pass / 72 suites · lint error 0; `apps/employer-web` build OK(타입체크 포함) · lint 0.
 
-## [Unreleased] — 2026-06-24 · D20. `.claude/` 하니스 상태 gitignore
+## [2026-12-14] — 2026-06-24 · D20. `.claude/` 하니스 상태 gitignore
 
 - `[chore]` · 2026-06-24 · 상태: `완료` · 커밋 `42efaa5`
 - **내용**: `.claude/`(Claude Code 세션/하니스 상태, 머신 로컬)를 버전관리에서 제외. 이미 추적되던 `scheduled_tasks.lock`은 working tree는 유지하고 인덱스에서만 제거.
 - **검증**: 비대상(설정 파일만 변경).
 
-## [Unreleased] — 2026-06-24 · D19. 기관 대시보드 리디자인 — WIREFRAME 반영 + 셸 라이트/녹색 구현
+## [2026-12-14] — 2026-06-24 · D19. 기관 대시보드 리디자인 — WIREFRAME 반영 + 셸 라이트/녹색 구현
 
 - `[docs]` `[feat]` · 2026-06-24 · 상태: `완료` · 커밋 `6860981`
 - **기준**: `docs/대시보드 목업.dc.html`. 다크→라이트 테마 전환 + 공통 셸 재설계.
@@ -163,7 +184,7 @@
 - **미구현(목표 설계 유지)**: 위험 상세 모달(목업 ⑦), 기관명/담당자 실명 표기(백엔드 `/me` 미노출 → 역할 라벨/중립 아바타로 대체).
 - **검증**: `apps/dashboard` build OK(11 routes) · lint 0. 브라우저(dev :3001) — `/login` 라이트 렌더, `/dashboard` 셸 목업 일치. 대시보드는 단위 테스트 스위트 없음(GR-3 웹앱 기준 = build+lint).
 
-## [Unreleased] — 2026-06-23 · D18. 문서 정리·재구성 — 버전/넘버링 접미사 제거, 검증·버그 문서 통합
+## [2026-12-14] — 2026-06-23 · D18. 문서 정리·재구성 — 버전/넘버링 접미사 제거, 검증·버그 문서 통합
 
 - `[docs]` · 2026-06-23 · 상태: `완료` · 커밋 `b9dbd6f`(2026-06-24 커밋)
 - **내용**(코드 영향 없음):
@@ -176,7 +197,7 @@
   - `CLAUDE.md`에 IMPLEMENTATION↔PLAN §5 drift 재동기화 규칙 추가.
 - **검증**: docs/ 목록·잔존 넘버링 0건·WIREFRAME 전 라우트 커버리지 확인. 소스 코드 변경 없음(build/test/lint 비대상).
 
-## [Unreleased] — 2026-06-23 · D17. 대시보드 dev 프로비저닝 시드
+## [2026-12-14] — 2026-06-23 · D17. 대시보드 dev 프로비저닝 시드
 
 - `[feat]` · 2026-06-23 · 상태: `완료` · 커밋 `b84bdf8`
 - **배경(정정된 원인)**: 대시보드 로그인 후 403("기관 데이터 접근 권한 없음")은 토큰 버그가 아니라 **agency_admin의 `agencyId` 미연결 + Agency/Program 시드 부재**
@@ -186,14 +207,14 @@
 - **검증**: `npm run seed:dev` 성공 → 재로그인 후 `GET /v3/dashboard/overview` **HTTP 200**(403 해소) → 브라우저 UI 로그인(010-5555-7777 / 000000) → `/dashboard` 정상 렌더(개요·지표 10종·자동화·캐시 '히트').
   build OK · unit 494 pass · lint 0.
 
-## [Unreleased] — 2026-06-23 · D16. 작업 규칙(`CLAUDE.md`)·변경 이력(`IMPLEMENTATION_NOTES.md`) 신설
+## [2026-12-14] — 2026-06-23 · D16. 작업 규칙(`CLAUDE.md`)·변경 이력(`IMPLEMENTATION_NOTES.md`) 신설
 
 - `[docs]` · 2026-06-23 · 상태: `완료` · 커밋 `cc3157b`
 - **내용**: 문서 우선 작업 규칙(docs-driven loop)·검증 기준·환경 제약·커밋 규약을 담은 `CLAUDE.md`와 변경 이력 문서 `IMPLEMENTATION_NOTES.md` 도입.
   변경 이력에 M0~M9와 최근 CORS/OTP/통합/E2E 작업을 시드. (D25에서 규칙 체계 통합, D26에서 이력을 이 `LOG.md`로 이관.)
 - **검증**: 비대상(문서 변경, 코드 영향 없음).
 
-## [Unreleased] — 2026-06-23 · D15. CORS 허용·dev 고정 OTP + 브라우저 E2E 검증
+## [2026-12-14] — 2026-06-23 · D15. CORS 허용·dev 고정 OTP + 브라우저 E2E 검증
 
 - `[fix]` `[chore]` · 2026-06-23 · 상태: `완료` · 커밋 `1dfc8cc`
 - **수정(런타임 차단 요소)**:
@@ -203,7 +224,7 @@
   기록: 당시 `docs/E2E_VERIFICATION_REPORT.md`·`docs/BUG_E2E_v1.md`(D18에서 `docs/VERIFICATION.md`로 통합).
 - ⚠️ 당시 미해결: 대시보드 로그인 후 `/dashboard`→`/login` 되튐 → D17에서 원인 정정·해소.
 
-## [Unreleased] — 2026-06-23 · D14. 실 DB(PostGIS+Redis) 통합 검증 + 실 DB 결함 4건 수정
+## [2026-12-14] — 2026-06-23 · D14. 실 DB(PostGIS+Redis) 통합 검증 + 실 DB 결함 4건 수정
 
 - `[test]` `[fix]` · 2026-06-23 · 상태: `완료` · 커밋 `895f8d1`
 - **내용**: 실 PostgreSQL16+PostGIS3.4 + Redis(docker compose) 기동, 마이그레이션 10종 적용, 실 DB 통합 테스트 `apps/backend/test/*.int-spec.ts`(12건, restart-safe, 외부 Mock) 추가.
@@ -215,79 +236,79 @@
   - 변경: `apps/backend/src/modules/job|mobility|attendance/*.repository.ts`, `prisma/schema.prisma`, `application.service.ts`, `boarding-token.service.ts`.
 - **검증**: build OK · unit 494 pass · lint error 0 · `test:int` 12 pass(×2, restart-safe). 기록: 당시 `docs/BUG_INTEGRATION_v1.md`(D18에서 `docs/VERIFICATION.md`로 통합).
 
-## [Unreleased] — 2026-06-21 · D13. 테스트 파일 lint warning 정리
+## [2026-12-14] — 2026-06-21 · D13. 테스트 파일 lint warning 정리
 
 - `[chore]` · 2026-06-21 · 상태: `완료` · 커밋 `afa5d1e`
 - **내용**: `eslint.config.mjs`에서 `@typescript-eslint/no-explicit-any`를 `*.spec.ts`에만 완화(프로덕션 코드는 엄격 유지), 불필요한 eslint-disable 지시문 제거.
 - **검증**: backend lint 0 problems(이전 68 warnings) · build + 494 tests green.
 
-## [Unreleased] — 2026-06-21 · D12. M9 예외·관측성 하드닝
+## [2026-12-14] — 2026-06-21 · D12. M9 예외·관측성 하드닝
 
 - `[feat]` · 2026-06-21 · 상태: `완료` · 커밋 `09ee2b0`
 - **내용**: 감사 이벤트 카탈로그, payload_hash, 자동화 실패 분류기, 재시도 엔진, 장애 알림, OTel 지표. 상세 작업 분해는 `IMPLEMENTATION.md` M9.
 - **검증**: backend build 0 errors · jest 71 suites / 494 pass · lint 0 errors(68 warnings, spec `no-explicit-any`).
 
-## [Unreleased] — 2026-06-21 · D11. M8 기관 관제 대시보드
+## [2026-12-14] — 2026-06-21 · D11. M8 기관 관제 대시보드
 
 - `[feat]` · 2026-06-21 · 상태: `완료` · 커밋 `6d9d803`
 - **내용**: MetricCalculator(지표·예산 계산), 대시보드 엔드포인트 5종, CSV/PDF 리포트, 대시보드 화면 6종. 외부(Object Storage 등)는 포트 뒤 Mock. 상세는 `IMPLEMENTATION.md` M8.
 - **검증**: backend build OK · jest 61 suites / 450 pass · lint 0 errors; `apps/dashboard` build OK(11 routes) · lint 0.
 
-## [Unreleased] — 2026-06-21 · D10. M7 신뢰·위험 룰엔진
+## [2026-12-14] — 2026-06-21 · D10. M7 신뢰·위험 룰엔진
 
 - `[feat]` · 2026-06-21 · 상태: `완료` · 커밋 `116f0eb`
 - **내용**: 신뢰 점수, 위험 신호 auto_action, M4 Trust/Welfare 스텁을 실구현으로 교체. 상세는 `IMPLEMENTATION.md` M7.
 - **검증**: backend build 0 errors · jest 52 suites / 400 pass · lint 0 errors(64 warnings).
 
-## [Unreleased] — 2026-06-21 · D9. M6 자동 지급·복지
+## [2026-12-14] — 2026-06-21 · D9. M6 자동 지급·복지
 
 - `[feat]` · 2026-06-21 · 상태: `완료` · 커밋 `3905d17`
 - **내용**: 룰 기반 지급 계산, 멱등키, 지급 상태머신, 재시도, 복지 위험 안내. PG/은행은 Mock. 상세는 `IMPLEMENTATION.md` M6.
 - **검증**: backend build OK · jest 44 suites / 344 pass · lint 0 errors(61 warnings); senior-web·employer-web build OK · lint 0.
 
-## [Unreleased] — 2026-06-21 · D8. M5 통근·출근 자동확인
+## [2026-12-14] — 2026-06-21 · D8. M5 통근·출근 자동확인
 
 - `[feat]` · 2026-06-21 · 상태: `완료` · 커밋 `6b249ad`
 - **내용**: JWS 탑승 토큰, 지오펜스, 출근 검증 점수, WorkCompletionProof. 상세는 `IMPLEMENTATION.md` M5.
 - **검증**: backend build 0 errors · jest 37 suites / 300 pass · lint 0 errors(31 warnings).
 
-## [Unreleased] — 2026-06-21 · D7. M4 자동 매칭 (관통 1차)
+## [2026-12-14] — 2026-06-21 · D7. M4 자동 매칭 (관통 1차)
 
 - `[feat]` · 2026-06-21 · 상태: `완료` · 커밋 `f1db54b`
 - **내용**: 하드 필터, 6종 점수 모델, apply/confirm, 정원 충족→filled. 상세는 `IMPLEMENTATION.md` M4.
 - **검증**: backend build 0 errors · jest 30 suites / 236 pass · lint 0 errors; senior-web(6 routes)·employer-web build OK · lint clean.
 
-## [Unreleased] — 2026-06-21 · D6. M3 AI 음성 접수
+## [2026-12-14] — 2026-06-21 · D6. M3 AI 음성 접수
 
 - `[feat]` · 2026-06-21 · 상태: `완료` · 커밋 `07ad6a1`
 - **내용**: VoiceIntent, RuleBasedNLU, 슬롯 추출, 신뢰도 기반 재확인, STT/TTS 포트. 상세는 `IMPLEMENTATION.md` M3.
 - **검증**: backend build exit 0 · jest 19 suites / 148 pass · lint 0 errors; senior-web build OK · lint clean.
 
-## [Unreleased] — 2026-06-21 · D5. 중첩 `.omc` 상태 디렉터리 gitignore
+## [2026-12-14] — 2026-06-21 · D5. 중첩 `.omc` 상태 디렉터리 gitignore
 
 - `[chore]` · 2026-06-21 · 상태: `완료` · 커밋 `93487c4`
 - **내용**: 하위 경로의 `.omc` 상태 디렉터리를 버전관리에서 제외.
 - **검증**: 비대상(설정 파일만 변경).
 
-## [Unreleased] — 2026-06-21 · D4. M2 공고 등록
+## [2026-12-14] — 2026-06-21 · D4. M2 공고 등록
 
 - `[feat]` · 2026-06-21 · 상태: `완료` · 커밋 `2124a21`
 - **내용**: Job 스키마(geography), CRUD + close, 상태머신, 역할별 가시성, 반복 등록(recurrence). 상세는 `IMPLEMENTATION.md` M2.
 - **검증**: backend build 0 errors · jest 14 suites / 105 pass · lint 0; employer-web build OK · lint clean.
 
-## [Unreleased] — 2026-06-21 · D3. M1 인증·프로필·역할
+## [2026-12-14] — 2026-06-21 · D3. M1 인증·프로필·역할
 
 - `[feat]` · 2026-06-21 · 상태: `완료` · 커밋 `840d07f`
 - **내용**: OTP(Mock)→JWT, RBAC 4역할, 프로필, 지급 계좌 토큰화, AuditEvent. 상세는 `IMPLEMENTATION.md` M1.
 - **검증**: backend build 0 errors · jest 10 suites / 62 pass · lint 0; senior-web·employer-web build OK · lint clean.
 
-## [Unreleased] — 2026-06-21 · D2. M0 프로젝트 기반
+## [2026-12-14] — 2026-06-21 · D2. M0 프로젝트 기반
 
 - `[feat]` · 2026-06-21 · 상태: `완료` · 커밋 `86391e3`
 - **내용**: npm workspaces 모노레포, NestJS 12개 도메인 모듈 골격, Prisma User + PostGIS, JWT/RBAC/throttler/로깅, OTel, `/v3/health`, 웹앱 3종 골격, docker-compose, GitHub Actions CI. 상세는 `IMPLEMENTATION.md` M0.
 - **검증**: backend build exit 0 · jest 3 suites / 12 pass · lint 0; dashboard·senior-web·employer-web build OK · lint clean.
 
-## [Unreleased] — 2026-06-21 · D1. 저장소 초기화 + 웹앱(PWA) 빌드 컨텍스트
+## [2026-12-14] — 2026-06-21 · D1. 저장소 초기화 + 웹앱(PWA) 빌드 컨텍스트
 
 - `[chore]` · 2026-06-21 · 상태: `완료` · 커밋 `37687d1`
 - **내용**: git 저장소·`.gitignore` 초기화, 스펙 문서(PRD·TRD·IMPLEMENTATION·ROADMAP·PLAN) 반입, `docs/BUILD_CONTEXT.md` 작성.
