@@ -13,6 +13,34 @@
 
 ---
 
+## [2026-12-14] — D28. CI `webapps` job — 웹앱 workspace만 빌드
+
+- `[fix]` · 2026-12-14 · 상태: `완료(미검증)` — 로컬 통과, 이 푸시의 CI 결과는 다음 커밋에서 확정(GR-1 검증 정책)
+- **결과**: `ci.yml` `webapps` job의 build를 `npm run build --workspace apps/dashboard --workspace apps/senior-web --workspace apps/employer-web`로
+  교체(+ 사유 주석). 계획과 달라진 점 없음.
+- **검증**: 로컬(Windows) — 3개 웹앱 lint `✔ No ESLint warnings or errors` ×3 · build 성공 ×3(정적 페이지 dashboard 11 · senior-web 9 · employer-web 4).
+  CI(Linux) — 푸시 후 확인 예정(최종 기준).
+- **증상**: D27 푸시로 처음 돈 CI(run `49222897045`)에서 `backend` job은 통과, `webapps` job의 `npm run build --if-present` 단계가 실패.
+- **원인**: `webapps` job이 루트 `build`(= `npm run build --workspaces`)를 호출해 `apps/backend`까지 빌드하는데,
+  이 job에는 `prisma generate`가 없어 Prisma 클라이언트가 미생성 → `nest build`가 TS 에러 35건
+  (`@prisma/client`에 `AuthStatus`·`UserRole`·`Prisma.sql` 없음, `PrismaService` ≠ `PrismaClient` 등)으로 중단.
+  코드 결함이 아니라 CI 구성 결함이다. 백엔드 빌드에서 먼저 멈췄으므로 3개 웹앱 빌드는 CI에서 **한 번도 실행된 적이 없다**.
+- **수정안(사용자 선택)**: `webapps` job의 build를 `apps/dashboard`·`apps/senior-web`·`apps/employer-web` 3개 workspace로 한정.
+  백엔드 build/lint/test는 이미 `backend` job이 `prisma generate` 후 수행하므로 중복도 사라진다.
+  `IMPLEMENTATION §9` 예시도 웹 job이 자기 앱만 빌드하는 구조라 명세와 일치하게 된다.
+- **범위 밖**: `webapps` job의 lint도 루트(전 workspace)로 돌아 백엔드 lint가 중복되지만 통과 중이라 이번에는 손대지 않는다.
+  Actions Node 20 deprecation 경고(`actions/checkout@v4`·`setup-node@v4`)도 별건.
+- **검증 계획**: 로컬에서 3개 웹앱 `build`+`lint` green(GR-3 웹앱 기준) → 푸시 후 CI 두 job 모두 green 확인.
+  *(GR-2 보강: 웹앱 빌드는 Linux CI에서 처음 돈다 — 로컬 Windows 빌드는 대소문자 경로 같은 Linux 전용 실패를 못 잡으므로
+  **CI green을 최종 통과 기준**으로 삼는다. 웹앱은 `@tmse/*` 내부 의존이 없고 `packages/`도 없어 3개 한정 빌드로 빠지는 선행 빌드가 없다.)*
+- **변경 파일**: `.github/workflows/ci.yml`, `docs/LOG.md`, `docs/PLAN.md`(M0 현황의 CI 문구).
+- **문서 검토**:
+  - PRD — 해당 없음: 요구·범위 무변경.
+  - TRD — 해당 없음: 설계·계약 무변경.
+  - IMPLEMENTATION — 해당 없음: `§9` CI 예시가 이미 웹 job = 해당 앱만 lint/build 구조다(이번 수정은 구현을 명세에 맞추는 것).
+    `§9`의 pnpm·android job 표기는 기존 drift로 이번 범위 밖.
+  - PLAN — 변경 예정: `§5 M0` 현황에 main 푸시 CI 결과를 반영. ✅ "CI가 PR에서 녹색"은 PR 실행 기준이라 체크하지 않는다.
+
 ## [2026-12-14] — D27. GitHub 공개 원격 등록 + 첫 푸시(릴리스 기점)
 
 - `[chore]` · 2026-12-14 · 상태: `완료` (검증 비대상 — 원격 설정과 문서만 변경, 코드 무변경. 첫 CI 실행은 이 푸시에서 GitHub Actions가 수행)

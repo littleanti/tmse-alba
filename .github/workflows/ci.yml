@@ -55,4 +55,5 @@ jobs:
       - run: npm ci
       # senior-web / employer-web / dashboard 는 최소 lint+build (후속 마일스톤에서 추가)
       - run: npm run lint --if-present
-      - run: npm run build --if-present
+      # 백엔드 build 는 backend job 이 prisma generate 후 수행한다(여기서 돌리면 Prisma 클라이언트 미생성으로 실패 — LOG D28).
+      - run: npm run build --workspace apps/dashboard --workspace apps/senior-web --workspace apps/employer-web

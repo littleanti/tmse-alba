@@ -182,7 +182,7 @@ G3 ─ S20─ S21─ S22
 
 ### M0 — 프로젝트 기반 · `IMPL M0`
 
-> **현황 (2026-12-06 대조 · LOG D26)**: 🔨 10/12 · ✅ 2/6 — 미완: CI가 PR에서 실행된 기록 없음(원격은 2026-12-14 설정 — LOG D27, main 푸시 CI만 실행됨) · OTel 콘솔 트레이스 미확인 · throttler/요청ID 인터셉터 미검증 · env 분리는 `.env.example` 주석뿐.
+> **현황 (2026-12-06 대조 · LOG D26)**: 🔨 10/12 · ✅ 2/6 — 미완: CI가 PR에서 실행된 기록 없음(원격은 2026-12-14 설정 — LOG D27, main 푸시 CI만 실행됨. 첫 실행 `webapps` 실패 → LOG D28에서 웹앱 workspace만 빌드하도록 수정, 재실행 결과는 LOG D28) · OTel 콘솔 트레이스 미확인 · throttler/요청ID 인터셉터 미검증 · env 분리는 `.env.example` 주석뿐.
 
 **🎯 마일스톤 골 (개발 검증 기준)**: 모노레포 위에서 NestJS 백엔드(12개 도메인 모듈 빈 골격 + 횡단 관심사), PostgreSQL+PostGIS·Redis 도커 인프라, Prisma User 마이그레이션, OpenTelemetry 배선, 3개 웹 클라이언트 골격(시니어·구인자 PWA + 대시보드, BUILD_CONTEXT §2)이 준비되어 GET /v3/health가 DB/Redis 상태와 함께 200을 반환하고, 보호 엔드포인트가 유효 JWT로는 성공·무토큰으로는 401을 반환하며, CI(lint/test/build)가 PR에서 녹색으로 통과하는 상태를 데모로 입증한다.
 
